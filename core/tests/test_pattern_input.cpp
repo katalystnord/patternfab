@@ -12,6 +12,7 @@
 #include <vtkPNGWriter.h>
 
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -150,6 +151,25 @@ void a_file_is_offered_to_the_reader_its_extension_names() {
         check(said.find("Failed to read") != std::string::npos,
               std::string("a supported format was turned away as unsupported: ")
                   + name + " -> " + said);
+    }
+
+    // A file that IS there but is not what its extension says.
+    //
+    // ⚑ Negative-checked 2026-10-01 and it does NOT go red here: with the
+    // CanReadFile guard in RasterInput.cpp removed, VTK 9.5 fails its own
+    // pipeline on both this file and the missing ones above, so every case in
+    // this function passes either way on the development machine. The guard
+    // exists for VTK 9.1 (ubuntu-latest, CI), whose PNG reader hands back a
+    // one-pixel image instead of failing, and CI is the only place these cases
+    // can see it. Whether 9.1 behaves the same for a bad signature as for a
+    // missing file is not verified; this case is here to find out.
+    {
+        const std::string fake = "/tmp/patternfab_not_really.png";
+        std::ofstream(fake) << "this is text, not a PNG\n";
+        const std::string said = refusalFor(fake);
+        std::remove(fake.c_str());
+        check(said.find("Failed to read") != std::string::npos,
+              "a file that is not the image its extension names was accepted: " + said);
     }
 
     // And one we do not: turned away for what it is, before any reader is

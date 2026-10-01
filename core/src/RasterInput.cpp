@@ -52,7 +52,19 @@ Pattern loadPatternFromRasterFile(const std::string &path, const PhysicalParamet
     } else {
         throw std::runtime_error("Unsupported raster format (expected .png/.tif/.tiff): " + path);
     }
-    vtkImageReader2::SafeDownCast(reader)->SetFileName(path.c_str());
+    // ⚑ Asked BEFORE reading, because a failed read is not reliably loud.
+    // VTK 9.1's PNG reader, given a file that does not exist, logs an error and
+    // still hands back a one-pixel image with scalars, so every check below
+    // passes and the caller receives an empty pattern as if the file held no
+    // speckle. Found by CI on ubuntu-latest; VTK 9.5 fails the pipeline
+    // instead, which is why it passed here. CanReadFile opens the file and
+    // checks its signature, the same way in both.
+    vtkImageReader2 *fileReader = vtkImageReader2::SafeDownCast(reader);
+    if (!fileReader->CanReadFile(path.c_str())) {
+        throw std::runtime_error("Failed to read raster pattern file (missing, unreadable, "
+                                 "or not a valid image of its type): " + path);
+    }
+    fileReader->SetFileName(path.c_str());
     reader->Update();
 
     vtkImageData *image = vtkImageData::SafeDownCast(reader->GetOutputDataObject(0));
