@@ -1,11 +1,19 @@
 #include "patternfab/CalibrationBoard.h"
 
+#include "patternfab/DxfExport.h"
+#include "patternfab/PngExport.h"
+#include "patternfab/SvgExport.h"
+
 #include <nlohmann/json.hpp>
 
 #include <QByteArray>
 #include <QCryptographicHash>
 
 #include <cmath>
+#include <sstream>
+#include <iomanip>
+#include <fstream>
+#include <filesystem>
 #include <cstdio>
 #include <stdexcept>
 
@@ -262,6 +270,41 @@ std::string boardFile(const CalibrationBoard &board) {
 
 double flatnessNeededMm(const CalibrationBoard &board, int imageWidthPx) {
     return imageWidthPx > 0 ? 0.1 * board.widthMm / imageWidthPx : 0.0;
+}
+
+std::string writeBoard(const CalibrationBoard &board, const std::string &folder, double dpi) {
+    namespace fs = std::filesystem;
+    std::error_code failed;
+    fs::create_directories(folder, failed);
+    if (failed) {
+        throw std::runtime_error("could not make the folder " + folder + ": " + failed.message());
+    }
+    const std::string stem = (fs::path(folder) / ("board-" + boardId(board))).string();
+    const Pattern pattern = boardPattern(board);
+    exportPatternToSvg(pattern, stem + ".svg");
+    exportPatternToDxf(pattern, stem + ".dxf");
+    exportPatternToPng(pattern, stem + ".png", dpi);
+    std::ofstream file(stem + ".json", std::ios::binary);
+    file << boardFile(board);
+    file.close();
+    if (!file) {
+        throw std::runtime_error("could not write " + stem + ".json");
+    }
+    return stem;
+}
+
+std::string describeBoard(const CalibrationBoard &board, int imageWidthPx) {
+    std::ostringstream text;
+    text << board.columns << " x " << board.rows << " dots on " << board.widthMm << " x " << board.heightMm << " mm, "
+         << "the dots " << board.dotDiameterMm << " mm across.\n"
+         << "Make it at actual size, dark on light and not glossy, on something stiff. It has to be flat to "
+         << std::fixed << std::setprecision(3) << flatnessNeededMm(board, imageWidthPx) << std::defaultfloat
+         << std::setprecision(6) << " mm for a tenth of a pixel, when it fills a picture " << imageWidthPx
+         << " px wide.\n"
+         << "Then measure both check lengths on it, from the middle of one bar to the middle of the other. They are drawn "
+         << board.checkLengthXMm() << " mm and " << board.checkLengthYMm()
+         << " mm; what you measure is what counts, and SurView asks for it.\n";
+    return text.str();
 }
 
 } // namespace patternfab

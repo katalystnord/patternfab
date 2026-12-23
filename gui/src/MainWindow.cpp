@@ -3,6 +3,7 @@
 #include <patternfab/NoiseFloorImage.h>
 #include <patternfab/UncertaintyEngine.h>
 
+#include "BoardWindow.h"
 #include "NoiseFloorWidget.h"
 #include "NoteLabel.h"
 #include "PreviewWidget.h"
@@ -65,6 +66,14 @@ void MainWindow::buildUi() {
     // --- Menu ---------------------------------------------------------
     QMenu *fileMenu = menuBar()->addMenu(tr("&File"));
     fileMenu->addAction(tr("&Open pattern…"), QKeySequence::Open, this, &MainWindow::openPattern);
+    fileMenu->addAction(tr("Make &calibration board…"), this, [this] {
+        if (!board_) {
+            board_ = new BoardWindow(this);
+        }
+        board_->show();
+        board_->raise();
+        board_->activateWindow();
+    });
     fileMenu->addSeparator();
     fileMenu->addAction(tr("&Quit"), QKeySequence::Quit, this, &QWidget::close);
 

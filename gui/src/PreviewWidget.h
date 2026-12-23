@@ -19,6 +19,7 @@ public:
     // Load and display the SVG at the given path. Clears on failure.
     void showSvg(const QString &path);
     void clear();
+    bool hasContent() const { return hasContent_; }
 
 protected:
     void paintEvent(QPaintEvent *event) override;

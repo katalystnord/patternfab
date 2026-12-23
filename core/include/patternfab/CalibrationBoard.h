@@ -51,4 +51,13 @@ std::string boardFile(const CalibrationBoard &board);
 // of a pixel out of place, when the board fills an image this many pixels wide.
 double flatnessNeededMm(const CalibrationBoard &board, int imageWidthPx);
 
+// Writes board-<id>.svg, .dxf, .png and .json into a folder, made if it is not
+// there, and returns the path they share up to the ending. Throws
+// std::runtime_error when one of them cannot be written.
+std::string writeBoard(const CalibrationBoard &board, const std::string &folder, double dpi);
+
+// What a person has to know to make this board and use it: its size, how flat,
+// and what to measure once it is made. For cameras this many pixels wide.
+std::string describeBoard(const CalibrationBoard &board, int imageWidthPx);
+
 } // namespace patternfab

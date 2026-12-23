@@ -81,11 +81,10 @@ rather than at the worst, which is one subset over blank ground.
     field was measured on. That closes the provenance chain one step further
     upstream, into the specimen itself.
 
-- **Calibration boards: the window.** The board itself is built (2026-12-23):
-  `patternfab-cli board`, with the file that travels with it, specified in
-  `docs/specs/calibration-board-v1.md` and read by SurView. What is left is
-  making one from the window: columns, rows and spacing, the drawing, what
-  flatness it needs, and what to measure when it comes back.
+- **Calibration boards: done** (2026-12-24), in the window and in
+  `patternfab-cli`, with the file that travels with the board, specified in
+  `docs/specs/calibration-board-v1.md` and read by SurView. No board has been
+  made and photographed yet.
 
   ⚑ Dot boards only, on purpose. A plain checkerboard reads the same turned
   half round, and the engine SurView uses does not read ChArUco boards.

@@ -10,6 +10,7 @@
 #include <optional>
 #include <string>
 
+class BoardWindow;
 class NoiseFloorWidget;
 class NoteLabel;
 class PreviewWidget;
@@ -75,6 +76,7 @@ private:
     QString previewStlPath_;
     bool relief3dDirty_ = true;
 
+    BoardWindow *board_ = nullptr;
     QTabWidget *previewTabs_ = nullptr;
     PreviewWidget *preview_ = nullptr;
     ReliefPreviewWidget *relief3d_ = nullptr;

@@ -13,6 +13,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cmath>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -290,6 +291,34 @@ void aBoardNobodyCouldReadIsRefusedInWords() {
     check(refusal(6, 5, 0.5).empty(), "the smallest board there is, is made");
 }
 
+void aBoardIsWrittenWithItsFileAndSaysWhatToMeasure() {
+    const auto folder = std::filesystem::temp_directory_path() / "patternfab-test-board" / "new";
+    std::filesystem::remove_all(folder.parent_path());
+    const auto board = patternfab::designBoard(9, 6, 5.0);
+    const std::string stem = patternfab::writeBoard(board, folder.string(), 300.0);
+    for (const char *ending : {".svg", ".dxf", ".png", ".json"}) {
+        check(std::filesystem::exists(stem + ending), std::string("no ") + ending + " was written");
+    }
+    std::ifstream file(stem + ".json");
+    std::stringstream text;
+    text << file.rdbuf();
+    check(text.str() == patternfab::boardFile(board), "the file written is not the board's file");
+    check(stem.find(patternfab::boardId(board)) != std::string::npos, "the files are not named by the id");
+
+    // A folder that cannot be made, because a file has its name.
+    try {
+        patternfab::writeBoard(board, stem + ".json", 300.0);
+        check(false, "writing into a file went without a word");
+    } catch (const std::runtime_error &e) {
+        check(std::string(e.what()).find(".json") != std::string::npos, "the refusal does not say where");
+    }
+    std::filesystem::remove_all(folder.parent_path());
+
+    const std::string said = patternfab::describeBoard(board, 1000);
+    check(said.find("40 mm and 25 mm") != std::string::npos, "the check lengths are not said: " + said);
+    check(said.find("9 x 6 dots") != std::string::npos, "the board is not described: " + said);
+}
+
 void theFlatnessAskedForIsATenthOfAPixel() {
     patternfab::CalibrationBoard board = patternfab::designBoard(12, 9, 10.0);
     board.widthMm = 130.0;
@@ -307,6 +336,7 @@ int main() {
     nothingOnABoardTouchesAnythingElseOrLeavesTheBoard();
     aBoardsIdNamesItsDesign();
     aBoardNobodyCouldReadIsRefusedInWords();
+    aBoardIsWrittenWithItsFileAndSaysWhatToMeasure();
     theFlatnessAskedForIsATenthOfAPixel();
     if (failures == 0) {
         std::cout << "All calibration board tests passed." << std::endl;
