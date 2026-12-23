@@ -13,6 +13,7 @@
 // printer/laser/camera in use (see the header comments in ConstraintEngine.h,
 // StlExport.h, UncertaintyEngine.h). The GUI will collect them from the user.
 
+#include <patternfab/CalibrationBoard.h>
 #include <patternfab/ConstraintEngine.h>
 #include <patternfab/DxfExport.h>
 #include <patternfab/PngExport.h>
@@ -25,17 +26,60 @@
 #include <patternfab/VectorInput.h>
 
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <string>
 
 namespace fs = std::filesystem;
 
+// A calibration board: the drawings, and the file that travels with them.
+static int makeBoard(int argc, char *argv[]) {
+    try {
+        const patternfab::CalibrationBoard board =
+            patternfab::designBoard(std::stoi(argv[2]), std::stoi(argv[3]), std::stod(argv[4]));
+        const fs::path outDir = argv[5];
+        const double dpi = argc > 6 ? std::stod(argv[6]) : 1200.0;
+        fs::create_directories(outDir);
+        const std::string stem = (outDir / ("board-" + patternfab::boardId(board))).string();
+        const patternfab::Pattern pattern = patternfab::boardPattern(board);
+        patternfab::exportPatternToSvg(pattern, stem + ".svg");
+        patternfab::exportPatternToDxf(pattern, stem + ".dxf");
+        patternfab::exportPatternToPng(pattern, stem + ".png", dpi);
+        std::ofstream file(stem + ".json", std::ios::binary);
+        file << patternfab::boardFile(board);
+        file.close();
+        if (!file) {
+            throw std::runtime_error("could not write " + stem + ".json");
+        }
+        std::cout << "Calibration board " << patternfab::boardId(board) << ": " << board.columns << " x " << board.rows
+                  << " dots, " << board.spacingMm << " mm apart, on " << board.widthMm << " x " << board.heightMm
+                  << " mm\n"
+                  << "  " << stem << ".svg, .dxf, .png (" << dpi << " dpi)\n"
+                  << "  " << stem << ".json, which goes with the board\n\n"
+                  << "Print at actual size, then measure both check lengths: " << board.checkLengthXMm() << " mm and "
+                  << board.checkLengthYMm() << " mm,\nfrom the middle of one bar to the middle of the other.\n"
+                  << "Flat to " << patternfab::flatnessNeededMm(board, 2448)
+                  << " mm, for a tenth of a pixel when the board fills an image 2448 px wide.\n";
+        return 0;
+    } catch (const std::invalid_argument &) {
+        std::cerr << "error: columns, rows, spacing and dpi must be numbers\n";
+    } catch (const std::exception &e) {
+        std::cerr << "error: " << e.what() << "\n";
+    }
+    return 1;
+}
+
 int main(int argc, char *argv[]) {
+    if (argc >= 2 && std::string(argv[1]) == "board" && (argc == 6 || argc == 7)) {
+        return makeBoard(argc, argv);
+    }
     if (argc != 3) {
         std::cerr << "usage: patternfab-cli <pattern.json> <output-dir>\n"
                   << "  Runs a PatternFab vector pattern through the full\n"
                   << "  ingest -> constrain -> export -> uncertainty pipeline,\n"
-                  << "  writing SVG/DXF/PNG/STL into <output-dir>.\n";
+                  << "  writing SVG/DXF/PNG/STL into <output-dir>.\n\n"
+                  << "       patternfab-cli board <columns> <rows> <spacing-mm> <output-dir> [dpi]\n"
+                  << "  Makes a camera calibration board and the file that goes with it.\n";
         return 2;
     }
     const std::string patternPath = argv[1];

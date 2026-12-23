@@ -50,6 +50,10 @@ inline double featureSizeMm(const Primitive &primitive) {
         expandForPrimitive(primitive, minX, minY, maxX, maxY);
         return std::min(maxX - minX, maxY - minY);
     }
+    if (primitive.holeRadiusMm > 0.0) {
+        // A ring is as fine as the thinner of its wall and its hole.
+        return std::min(primitive.radiusXMm - primitive.holeRadiusMm, 2.0 * primitive.holeRadiusMm);
+    }
     return 2.0 * std::min(primitive.radiusXMm, primitive.radiusYMm);
 }
 

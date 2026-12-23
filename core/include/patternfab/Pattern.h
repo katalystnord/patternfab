@@ -17,6 +17,9 @@ struct Primitive {
     // geometry lives in vertices instead.
     double radiusXMm = 0.0;
     double radiusYMm = 0.0;
+    // Circle only: a light hole in the middle, which makes the dot a ring. 0 is
+    // a solid dot.
+    double holeRadiusMm = 0.0;
     std::vector<std::pair<double, double>> verticesMm;
 };
 

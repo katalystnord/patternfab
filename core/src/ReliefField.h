@@ -54,6 +54,10 @@ inline double bumpHeightAt(double x, double y, const Primitive &primitive, doubl
     const double dx = (x - primitive.centerXMm) / primitive.radiusXMm;
     const double dy = (y - primitive.centerYMm) / primitive.radiusYMm;
     const double normalizedDistSq = dx * dx + dy * dy;
+    if (primitive.holeRadiusMm > 0.0 &&
+        std::hypot(x - primitive.centerXMm, y - primitive.centerYMm) < primitive.holeRadiusMm) {
+        return 0.0;
+    }
     if (normalizedDistSq > 1.0) {
         return 0.0;
     }

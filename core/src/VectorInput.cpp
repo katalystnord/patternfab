@@ -19,6 +19,10 @@ Primitive parsePrimitive(const nlohmann::json &j) {
         primitive.centerYMm = j.at("centerYMm").get<double>();
         primitive.radiusXMm = j.at("radiusMm").get<double>();
         primitive.radiusYMm = primitive.radiusXMm;
+        primitive.holeRadiusMm = j.value("holeRadiusMm", 0.0);
+        if (!(primitive.holeRadiusMm >= 0.0 && (primitive.holeRadiusMm == 0.0 || primitive.holeRadiusMm < primitive.radiusXMm))) {
+            throw std::runtime_error("The hole of a circle must be smaller than the circle");
+        }
     } else if (shape == "ellipse") {
         primitive.shape = PrimitiveShape::Ellipse;
         primitive.centerXMm = j.at("centerXMm").get<double>();

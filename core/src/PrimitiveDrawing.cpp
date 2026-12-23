@@ -21,6 +21,15 @@ void drawPrimitivesMm(QPainter &painter, const std::vector<Primitive> &primitive
             }
             path.closeSubpath();
             painter.drawPath(path);
+        } else if (primitive.holeRadiusMm > 0.0) {
+            // One shape with a hole in it, not a white disc on a black one: a
+            // cutter follows outlines, and paper is not white ink.
+            const QPointF center(primitive.centerXMm, primitive.centerYMm);
+            QPainterPath ring;
+            ring.setFillRule(Qt::OddEvenFill);
+            ring.addEllipse(center, primitive.radiusXMm, primitive.radiusYMm);
+            ring.addEllipse(center, primitive.holeRadiusMm, primitive.holeRadiusMm);
+            painter.drawPath(ring);
         } else {
             painter.drawEllipse(QPointF(primitive.centerXMm, primitive.centerYMm), primitive.radiusXMm,
                                  primitive.radiusYMm);

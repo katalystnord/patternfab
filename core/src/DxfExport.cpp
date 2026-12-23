@@ -28,6 +28,10 @@ void exportPatternToDxf(const Pattern &pattern, const std::string &path) {
     // header/doc comments don't mention this requirement at all).
     model.insertSection(new dimeEntitiesSection);
 
+    // A drawing program's y points up and a pattern's points down. Written
+    // unchanged, the drawing opened as the mirror image of the SVG and the PNG.
+    const auto up = [&pattern](double y) { return pattern.params.specimenHeightMm - y; };
+
     const dimeLayer *layer = model.addLayer("PatternFab");
 
     // dimeModel takes ownership of every entity added via addEntity() (and
@@ -36,13 +40,20 @@ void exportPatternToDxf(const Pattern &pattern, const std::string &path) {
     for (const auto &primitive : pattern.primitives) {
         if (primitive.shape == PrimitiveShape::Circle) {
             auto *circle = new dimeCircle;
-            circle->setCenter(dimeVec3f(primitive.centerXMm, primitive.centerYMm, 0.0));
+            circle->setCenter(dimeVec3f(primitive.centerXMm, up(primitive.centerYMm), 0.0));
             circle->setRadius(primitive.radiusXMm);
             circle->setLayer(layer);
             model.addEntity(circle);
+            if (primitive.holeRadiusMm > 0.0) {
+                auto *hole = new dimeCircle;
+                hole->setCenter(dimeVec3f(primitive.centerXMm, up(primitive.centerYMm), 0.0));
+                hole->setRadius(primitive.holeRadiusMm);
+                hole->setLayer(layer);
+                model.addEntity(hole);
+            }
         } else if (primitive.shape == PrimitiveShape::Ellipse) {
             auto *ellipse = new dimeEllipse;
-            ellipse->setCenter(dimeVec3f(primitive.centerXMm, primitive.centerYMm, 0.0));
+            ellipse->setCenter(dimeVec3f(primitive.centerXMm, up(primitive.centerYMm), 0.0));
             ellipse->setMajorAxisEndpoint(dimeVec3f(primitive.radiusXMm, 0.0, 0.0));
             ellipse->setMinorMajorRatio(primitive.radiusYMm / primitive.radiusXMm);
             ellipse->setStartParam(0.0);
@@ -58,7 +69,7 @@ void exportPatternToDxf(const Pattern &pattern, const std::string &path) {
             for (int i = 0; i < numVertices; ++i) {
                 auto *vertex = new dimeVertex;
                 vertex->setCoords(
-                    dimeVec3f(primitive.verticesMm[i].first, primitive.verticesMm[i].second, 0.0));
+                    dimeVec3f(primitive.verticesMm[i].first, up(primitive.verticesMm[i].second), 0.0));
                 vertices[i] = vertex;
             }
             auto *polyline = new dimePolyline;

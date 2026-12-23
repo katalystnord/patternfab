@@ -86,6 +86,10 @@ Pattern applyBleedCompensation(const Pattern &pattern, const ManufacturingConstr
     for (auto &primitive : result.primitives) {
         primitive.radiusXMm = std::max(0.0, primitive.radiusXMm - constraints.bleedCompensationMm);
         primitive.radiusYMm = std::max(0.0, primitive.radiusYMm - constraints.bleedCompensationMm);
+        if (primitive.holeRadiusMm > 0.0) {
+            // Ink spreads into the hole too, so the hole is drawn larger.
+            primitive.holeRadiusMm = std::min(primitive.radiusXMm, primitive.holeRadiusMm + constraints.bleedCompensationMm);
+        }
     }
     return result;
 }

@@ -81,15 +81,14 @@ rather than at the worst, which is one subset over blank ground.
     field was measured on. That closes the provenance chain one step further
     upstream, into the specimen itself.
 
-- **Calibration targets as a first-class export.** Checkerboards, dot targets
-  and ChArUco boards, which SurView's `CameraCalibrator` already detects.
+- **Calibration boards: the window.** The board itself is built (2026-12-23):
+  `patternfab-cli board`, with the file that travels with it, specified in
+  `docs/specs/calibration-board-v1.md` and read by SurView. What is left is
+  making one from the window: columns, rows and spacing, the drawing, what
+  flatness it needs, and what to measure when it comes back.
 
-  ⚑ Scoped honestly, because the obvious version is not worth building: drawing
-  a checkerboard is trivial and anyone can print one. The value PatternFab adds
-  is the part that silently ruins calibrations - **a printer that scales the
-  target by two per cent corrupts every intrinsic that follows, and nobody
-  checks.** True-scale export and a stated substrate flatness requirement are
-  the feature; the geometry is incidental.
+  ⚑ Dot boards only, on purpose. A plain checkerboard reads the same turned
+  half round, and the engine SurView uses does not read ChArUco boards.
 
 ## Directions, not yet features
 

@@ -110,3 +110,12 @@ vtk_module_autoinit(
     MODULES ${VTK_LIBRARIES}
 )
 add_test(NAME patternfab-core-tests-export-refusals COMMAND patternfab-core-tests-export-refusals)
+
+add_executable(patternfab-core-tests-calibration-board test_calibration_board.cpp)
+target_link_libraries(patternfab-core-tests-calibration-board PRIVATE
+    patternfab-core
+)
+target_include_directories(patternfab-core-tests-calibration-board PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src
+)
+add_test(NAME patternfab-core-tests-calibration-board COMMAND patternfab-core-tests-calibration-board)

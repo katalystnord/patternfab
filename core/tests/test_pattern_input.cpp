@@ -86,7 +86,7 @@ void testRasterInput() {
     drawFilledCircle(image, 50, 50, radiusPx);
     drawFilledCircle(image, 150, 120, radiusPx);
 
-    const std::string path = "test_pattern.png";
+    const std::string path = "test_pattern_input.png";
     vtkNew<vtkPNGWriter> writer;
     writer->SetFileName(path.c_str());
     writer->SetInputData(image);

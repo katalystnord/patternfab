@@ -22,6 +22,8 @@ add_library(patternfab-core
     include/patternfab/UncertaintyEngine.h
     src/NoiseFloorImage.cpp
     include/patternfab/NoiseFloorImage.h
+    src/CalibrationBoard.cpp
+    include/patternfab/CalibrationBoard.h
 )
 
 target_include_directories(patternfab-core PUBLIC

@@ -32,6 +32,12 @@ and write every export format.
 - **Exports** - SVG and DXF for a laser-cut stencil, PNG at a caller-supplied
   DPI for direct-write or decal transfer, and STL relief for a 3D-printed
   stamp or mold.
+- **Calibration boards** - a grid of dots at known places for calibrating
+  cameras, drawn at true scale, with two lengths to check after printing and a
+  small file that tells SurView where every dot is
+  ([specification](docs/specs/calibration-board-v1.md)). From
+  `patternfab-cli`; not yet in the window:
+  `patternfab-cli board 12 9 10 /tmp/out`.
 - **Sensor-physics uncertainty** - a design-time per-pixel DIC correlation
   confidence, combining local intensity gradient with a real camera sensor
   noise model, so a pattern can be judged before it is ever fabricated.
