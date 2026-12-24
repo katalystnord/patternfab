@@ -37,6 +37,10 @@ and write every export format.
   small file that tells SurView where every dot is
   ([specification](docs/specs/calibration-board-v1.md)). *File > Make
   calibration board*, or `patternfab-cli board 12 9 10 /tmp/out`.
+- **Code markers** - numbered squares (ArUco, 4 x 4 cells) to stand beside a
+  specimen, by which SurView lines up photographs taken from a camera set up
+  anew. *File > Make code markers*, or `patternfab-cli markers 0 6 20 /tmp/out`
+  for numbers 0 to 5, 20 mm wide.
 - **Sensor-physics uncertainty** - a design-time per-pixel DIC correlation
   confidence, combining local intensity gradient with a real camera sensor
   noise model, so a pattern can be judged before it is ever fabricated.
@@ -118,6 +122,12 @@ SurView measures. Same Qt and VTK stack, same licence, same ecosystem.
 - **PatternFab** fabricates the pattern. This tool.
 - **SurView DIC** measures it. Speckle images in, displacement and strain
   fields out, into ParaView and FreeCAD.
+
+## Acknowledgements
+
+The code markers are ArUco's 4 x 4 markers with the numbering of OpenCV's
+`DICT_4X4_250` ([OpenCV](https://opencv.org), Apache-2.0), so that any reader of
+those can read them.
 
 ## License
 

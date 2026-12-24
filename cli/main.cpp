@@ -14,6 +14,7 @@
 // StlExport.h, UncertaintyEngine.h). The GUI will collect them from the user.
 
 #include <patternfab/CalibrationBoard.h>
+#include <patternfab/MarkerSheet.h>
 #include <patternfab/ConstraintEngine.h>
 #include <patternfab/DxfExport.h>
 #include <patternfab/PngExport.h>
@@ -51,9 +52,30 @@ static int makeBoard(int argc, char *argv[]) {
     return 1;
 }
 
+// Code markers, to stand beside a specimen.
+static int makeMarkers(int argc, char *argv[]) {
+    try {
+        const patternfab::MarkerSheet sheet =
+            patternfab::designMarkerSheet(std::stoi(argv[2]), std::stoi(argv[3]), std::stod(argv[4]));
+        const double dpi = argc > 6 ? std::stod(argv[6]) : 600.0;
+        const std::string stem = patternfab::writeMarkerSheet(sheet, argv[5], dpi);
+        std::cout << stem << ".svg, .dxf, .png (" << dpi << " dpi)\n\n"
+                  << patternfab::describeMarkerSheet(sheet, 0.0, 0);
+        return 0;
+    } catch (const std::invalid_argument &) {
+        std::cerr << "error: the first number, how many, the size and dpi must be numbers\n";
+    } catch (const std::exception &e) {
+        std::cerr << "error: " << e.what() << "\n";
+    }
+    return 1;
+}
+
 int main(int argc, char *argv[]) {
     if (argc >= 2 && std::string(argv[1]) == "board" && (argc == 6 || argc == 7)) {
         return makeBoard(argc, argv);
+    }
+    if (argc >= 2 && std::string(argv[1]) == "markers" && (argc == 6 || argc == 7)) {
+        return makeMarkers(argc, argv);
     }
     if (argc != 3) {
         std::cerr << "usage: patternfab-cli <pattern.json> <output-dir>\n"
@@ -61,7 +83,9 @@ int main(int argc, char *argv[]) {
                   << "  ingest -> constrain -> export -> uncertainty pipeline,\n"
                   << "  writing SVG/DXF/PNG/STL into <output-dir>.\n\n"
                   << "       patternfab-cli board <columns> <rows> <spacing-mm> <output-dir> [dpi]\n"
-                  << "  Makes a camera calibration board and the file that goes with it.\n";
+                  << "  Makes a camera calibration board and the file that goes with it.\n\n"
+                  << "       patternfab-cli markers <first-number> <how-many> <size-mm> <output-dir> [dpi]\n"
+                  << "  Makes a sheet of numbered code markers that SurView can read.\n";
         return 2;
     }
     const std::string patternPath = argv[1];

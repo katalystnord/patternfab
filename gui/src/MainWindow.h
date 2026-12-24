@@ -11,6 +11,7 @@
 #include <string>
 
 class BoardWindow;
+class MarkerWindow;
 class NoiseFloorWidget;
 class NoteLabel;
 class PreviewWidget;
@@ -77,6 +78,7 @@ private:
     bool relief3dDirty_ = true;
 
     BoardWindow *board_ = nullptr;
+    MarkerWindow *markers_ = nullptr;
     QTabWidget *previewTabs_ = nullptr;
     PreviewWidget *preview_ = nullptr;
     ReliefPreviewWidget *relief3d_ = nullptr;

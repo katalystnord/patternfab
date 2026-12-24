@@ -4,6 +4,7 @@
 #include <patternfab/UncertaintyEngine.h>
 
 #include "BoardWindow.h"
+#include "MarkerWindow.h"
 #include "NoiseFloorWidget.h"
 #include "NoteLabel.h"
 #include "PreviewWidget.h"
@@ -73,6 +74,14 @@ void MainWindow::buildUi() {
         board_->show();
         board_->raise();
         board_->activateWindow();
+    });
+    fileMenu->addAction(tr("Make code &markers…"), this, [this] {
+        if (!markers_) {
+            markers_ = new MarkerWindow(this);
+        }
+        markers_->show();
+        markers_->raise();
+        markers_->activateWindow();
     });
     fileMenu->addSeparator();
     fileMenu->addAction(tr("&Quit"), QKeySequence::Quit, this, &QWidget::close);

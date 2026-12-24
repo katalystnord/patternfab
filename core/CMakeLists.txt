@@ -23,7 +23,9 @@ add_library(patternfab-core
     src/NoiseFloorImage.cpp
     include/patternfab/NoiseFloorImage.h
     src/CalibrationBoard.cpp
+    src/MarkerSheet.cpp
     include/patternfab/CalibrationBoard.h
+    include/patternfab/MarkerSheet.h
 )
 
 target_include_directories(patternfab-core PUBLIC

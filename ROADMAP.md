@@ -73,9 +73,9 @@ rather than at the worst, which is one subset over blank ground.
 
   - **A scale bar or known-length fiducial pair**, which is what turns pixels
     into millimetres.
-  - **ArUco or ChArUco markers**, which give pose, scale and datum together.
-    SurView's multi-view work needs exactly this, and OpenCV's detector for them
-    is already a dependency there.
+  - **ArUco markers printed with the pattern**, on the specimen or beside it.
+    Sheets of them to cut out and put up are done (2026-12-24), and SurView
+    aligns photographs on them; what is not is placing them within a pattern.
   - **An identity code** (a small datamatrix) encoding which pattern this is, so
     a photograph carries its own provenance and SurView can record the pattern a
     field was measured on. That closes the provenance chain one step further

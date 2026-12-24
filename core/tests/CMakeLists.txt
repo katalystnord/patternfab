@@ -119,3 +119,9 @@ target_include_directories(patternfab-core-tests-calibration-board PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../src
 )
 add_test(NAME patternfab-core-tests-calibration-board COMMAND patternfab-core-tests-calibration-board)
+
+add_executable(patternfab-core-tests-marker-sheet test_marker_sheet.cpp)
+target_link_libraries(patternfab-core-tests-marker-sheet PRIVATE
+    patternfab-core
+)
+add_test(NAME patternfab-core-tests-marker-sheet COMMAND patternfab-core-tests-marker-sheet)
