@@ -29,3 +29,6 @@ qrc_*.cpp
 # OS
 .DS_Store
 Thumbs.db
+
+# Finished packages and drafts
+dist/
