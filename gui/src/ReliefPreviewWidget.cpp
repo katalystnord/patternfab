@@ -1,5 +1,7 @@
 #include "ReliefPreviewWidget.h"
 
+#include "Look.h"
+
 #include <vtkActor.h>
 #include <vtkCamera.h>
 #include <vtkGenericOpenGLRenderWindow.h>
@@ -14,9 +16,7 @@ ReliefPreviewWidget::ReliefPreviewWidget(QWidget *parent) : QVTKOpenGLNativeWidg
     setRenderWindow(window);
 
     renderer_ = vtkSmartPointer<vtkRenderer>::New();
-    renderer_->SetBackground(1.0, 1.0, 1.0); // white, matching the 2D preview ground
-    renderer_->SetBackground2(0.90, 0.92, 0.95);
-    renderer_->GradientBackgroundOn();
+    groundOf(renderer_);
     renderWindow()->AddRenderer(renderer_);
 }
 
@@ -33,17 +33,22 @@ void ReliefPreviewWidget::showStl(const QString &path) {
 
     vtkNew<vtkActor> actor;
     actor->SetMapper(mapper);
-    actor->GetProperty()->SetColor(0.35, 0.37, 0.40); // resin-grey relief
+    actor->GetProperty()->SetColor(0.78, 0.79, 0.80); // light resin, against the dark ground
     actor->GetProperty()->SetSpecular(0.3);
     actor->GetProperty()->SetSpecularPower(20.0);
     renderer_->AddActor(actor);
 
-    // Look down at a shallow angle so the raised speckle domes read as 3D.
+    lookAtAll();
+}
+
+void ReliefPreviewWidget::lookAtAll() {
+    // From the front, a little to one side and well above, so that the raised
+    // speckle domes read as 3D and the plate lies level.
+    vtkCamera *camera = renderer_->GetActiveCamera();
+    camera->SetFocalPoint(0.0, 0.0, 0.0);
+    camera->SetPosition(-0.35, -1.0, 0.9);
+    camera->SetViewUp(0.0, 0.0, 1.0);
     renderer_->ResetCamera();
-    renderer_->GetActiveCamera()->Elevation(-55.0);
-    renderer_->GetActiveCamera()->Azimuth(25.0);
-    renderer_->GetActiveCamera()->OrthogonalizeViewUp();
-    renderer_->ResetCameraClippingRange();
     renderWindow()->Render();
 }
 

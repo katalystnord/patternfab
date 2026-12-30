@@ -35,20 +35,20 @@ and write every export format.
 - **Calibration boards** - a grid of dots at known places for calibrating
   cameras, drawn at true scale, with two lengths to check after printing and a
   small file that tells SurView where every dot is
-  ([specification](docs/specs/calibration-board-v1.md)). *File > Make
-  calibration board*, or `patternfab-cli board 12 9 10 /tmp/out`.
+  ([specification](docs/specs/calibration-board-v1.md)). *Make > Make
+  Calibration Board*, or `patternfab-cli board 12 9 10 /tmp/out`.
 - **Code markers** - numbered squares (ArUco, 4 x 4 cells) to stand beside a
   specimen, by which SurView lines up photographs taken from a camera set up
-  anew. *File > Make code markers*, or `patternfab-cli markers 0 6 20 /tmp/out`
+  anew. *Make > Make Code Markers*, or `patternfab-cli markers 0 6 20 /tmp/out`
   for numbers 0 to 5, 20 mm wide.
 - **Sensor-physics uncertainty** - a design-time per-pixel DIC correlation
   confidence, combining local intensity gradient with a real camera sensor
-  noise model, so a pattern can be judged before it is ever fabricated.
-  Available in `patternfab-core` and `patternfab-cli`; not yet surfaced in
-  the GUI.
-- **GUI** - open a pattern, set the manufacturing constraints, read the
-  constraint report, and export any of the four formats, with a 2D stencil
-  preview and an in-window VTK 3D relief preview of the stamp.
+  noise model, and the displacement noise floor, so a pattern can be judged
+  before it is ever fabricated.
+- **GUI** - open a pattern, set the manufacturing limits, read whether it can be
+  made and what it can measure, and export any of the four formats. The pattern,
+  the stamp in 3D and a map of the noise floor lie on three tabs, and the status
+  bar says the next step.
 
 ## Build
 
@@ -117,7 +117,7 @@ so that nothing has to be carried around as a caveat.
 
 PatternFab and [SurView DIC](https://github.com/katalystnord/SurView) are two
 ends of one workflow: the speckle pattern PatternFab makes is the pattern
-SurView measures. Same Qt and VTK stack, same licence, same ecosystem.
+SurView measures. Same Qt and VTK stack, same license, same ecosystem.
 
 - **PatternFab** fabricates the pattern. This tool.
 - **SurView DIC** measures it. Speckle images in, displacement and strain
@@ -128,6 +128,10 @@ SurView measures. Same Qt and VTK stack, same licence, same ecosystem.
 The code markers are ArUco's 4 x 4 markers with the numbering of OpenCV's
 `DICT_4X4_250` ([OpenCV](https://opencv.org), Apache-2.0), so that any reader of
 those can read them.
+
+Three of the tools' icons are ParaView's (BSD-3-Clause); see
+[resources/icons](resources/icons/README.md). The noise floor is drawn in
+viridis (CC0).
 
 ## License
 

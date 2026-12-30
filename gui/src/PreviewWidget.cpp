@@ -1,5 +1,7 @@
 #include "PreviewWidget.h"
 
+#include "Look.h"
+
 #include <QPainter>
 #include <QPaintEvent>
 
@@ -19,7 +21,7 @@ void PreviewWidget::clear() {
 
 void PreviewWidget::paintEvent(QPaintEvent *) {
     QPainter painter(this);
-    painter.fillRect(rect(), Qt::white);
+    painter.fillRect(rect(), graphite);
 
     if (!hasContent_) {
         painter.setPen(QColor(0x99, 0x99, 0x99));
@@ -43,5 +45,6 @@ void PreviewWidget::paintEvent(QPaintEvent *) {
     // A faint frame around the specimen bounds aids reading the extent.
     painter.setPen(QColor(0xcc, 0xcc, 0xcc));
     painter.drawRect(target);
+    painter.fillRect(target, Qt::white); // the sheet itself
     renderer_.render(&painter, target);
 }

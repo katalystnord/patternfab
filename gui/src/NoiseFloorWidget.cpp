@@ -1,5 +1,7 @@
 #include "NoiseFloorWidget.h"
 
+#include "Look.h"
+
 #include <QFontMetrics>
 #include <algorithm>
 #include <QPainter>
@@ -38,7 +40,7 @@ void NoiseFloorWidget::clear() {
 
 void NoiseFloorWidget::paintEvent(QPaintEvent *) {
     QPainter painter(this);
-    painter.fillRect(rect(), QColor(0x20, 0x22, 0x26));
+    painter.fillRect(rect(), graphite);
 
     if (!hasContent_) {
         painter.setPen(QColor(0x99, 0x99, 0x99));

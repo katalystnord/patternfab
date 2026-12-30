@@ -51,11 +51,10 @@ double noiseFloorRampPosition(const NoiseFloorScale &scale, double sigmaPx) {
 }
 
 Rgb8 noiseFloorColour(double position) {
-    const double t = std::clamp(position, 0.0, 1.0) * 2.0;
-    // The last stop is reached by the upper segment at t == 2, so the segment
-    // index stops at 1: reading kNoiseFloorRampStops[lower + 1] with lower == 2
-    // would be off the end of the array.
-    const int lower = t < 1.0 ? 0 : 1;
+    const double t = std::clamp(position, 0.0, 1.0) * kNoiseFloorRampSegments;
+    // The last stop is reached by the last segment at its far end, so the index
+    // stops one short: the stop after it is read as well.
+    const int lower = std::min(static_cast<int>(t), kNoiseFloorRampSegments - 1);
     const double local = t - lower;
     const Rgb8 &a = kNoiseFloorRampStops[lower];
     const Rgb8 &b = kNoiseFloorRampStops[lower + 1];

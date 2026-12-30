@@ -29,6 +29,16 @@ engineering-tool landscape it sits in (FreeCAD, VTK itself, Range3).
 - **dime** - DXF export (native C++, BSD-3-Clause, part of the Coin3D
   ecosystem that FreeCAD is also built on).
 
+## The look, shared with GridForge and SurView DIC
+
+`gui/src/Look.*` is a copy of SurView's: a color changed in one is changed in all. The noise
+floor is drawn in SurView's viridis (`kNoiseFloorRampStops`), so a designed floor and a
+measured one are read off one scale. The toolbars show icons alone, every tool is also in a
+menu by name, and a test holds that. Icons: `resources/icons`, PNG made by
+`tools/make-tool-icons.sh`. The status bar says the one next step (`gui/src/NextStep.h`).
+
+The window's test needs `xvfb-run`; run by hand, it opens on your own screen.
+
 ## Fabrication methods - cite properly, don't claim invention
 
 The physical fabrication methods themselves are published, not original to

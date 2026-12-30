@@ -4,9 +4,10 @@
 #include <patternfab/Pattern.h>
 #include <patternfab/StlExport.h>
 
+#include "NextStep.h"
+
 #include <QMainWindow>
 
-#include <functional>
 #include <optional>
 #include <string>
 
@@ -16,10 +17,11 @@ class NoiseFloorWidget;
 class NoteLabel;
 class PreviewWidget;
 class ReliefPreviewWidget;
+class QAction;
 class QDoubleSpinBox;
 class QLabel;
 class QPlainTextEdit;
-class QPushButton;
+class QStackedWidget;
 class QTabWidget;
 
 class MainWindow : public QMainWindow {
@@ -31,6 +33,11 @@ public:
     // Load a pattern from a path, reporting any failure in a dialog. Public
     // because main() calls it for a path given on the command line.
     void loadPattern(const QString &path);
+    // Writes the pattern in the format the file's name asks for (.svg, .dxf, .png,
+    // .stl), bleed compensated. Throws in words when it cannot.
+    void exportTo(const QString &path);
+    // The picture that is on screen, as a PNG.
+    bool savePicture(const QString &path);
 
 private slots:
     void openPattern();
@@ -40,7 +47,12 @@ private slots:
     void exportStl();
 
 private:
+    void buildActions();
     void buildUi();
+    void showWhereItStands();
+    // A setting that decides an exported file was changed. `onlyFor`: the one
+    // format it matters to, empty for all.
+    void settingChanged(const QString &onlyFor);
     // Recompute + display the constraint report for the loaded pattern under
     // the current manufacturing constraints. Called on load and whenever a
     // constraint spin box changes.
@@ -66,11 +78,8 @@ private:
     // Bleed-compensated fabrication geometry for export. May throw (e.g. a
     // polygon under nonzero bleed, which core refuses rather than approximate).
     patternfab::Pattern fabricationGeometry() const;
-    // Shared export wrapper: prompts for a path, applies bleed compensation,
-    // runs `write`, and reports success/failure to the user. `write` receives
-    // the geometry and the chosen output path.
-    void runExport(const QString &title, const QString &filter, const QString &suffix,
-                   const std::function<void(const patternfab::Pattern &, const std::string &)> &write);
+    // Asks for a path and exports to it, saying so if it fails.
+    void askAndExport(const QString &title, const QString &kind);
 
     std::optional<patternfab::Pattern> pattern_;
     QString previewSvgPath_;
@@ -103,8 +112,18 @@ private:
     QDoubleSpinBox *bumpHeightSpin_ = nullptr;
     QDoubleSpinBox *meshResSpin_ = nullptr;
 
-    QPushButton *svgButton_ = nullptr;
-    QPushButton *dxfButton_ = nullptr;
-    QPushButton *pngButton_ = nullptr;
-    QPushButton *stlButton_ = nullptr;
+    QStackedWidget *pages_ = nullptr;
+    QTabWidget *sideTabs_ = nullptr;
+    QLabel *nextStep_ = nullptr;
+    WorkStands stands_;
+
+    QAction *openAction_ = nullptr;
+    QAction *boardAction_ = nullptr;
+    QAction *markersAction_ = nullptr;
+    QAction *svgAction_ = nullptr;
+    QAction *dxfAction_ = nullptr;
+    QAction *pngAction_ = nullptr;
+    QAction *stlAction_ = nullptr;
+    QAction *fitAction_ = nullptr;
+    QAction *pictureAction_ = nullptr;
 };

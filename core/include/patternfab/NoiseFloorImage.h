@@ -2,6 +2,7 @@
 
 #include "patternfab/UncertaintyEngine.h"
 
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -59,21 +60,29 @@ NoiseFloorScale scaleNoiseFloor(const NoiseFloorSummary &summary);
 // the scale and the picture answers nothing.
 double noiseFloorRampPosition(const NoiseFloorScale &scale, double sigmaPx);
 
-// The ramp's three stops, dark and saturated at the good end, pale and warm at
-// the bad one. A single ordered progression rather than a red/green pair: the
-// question here is "how much worse than the best place", which is a magnitude,
-// and a two-hue scale invents a threshold between them that nothing supports.
+// The ramp's stops, evenly spaced: viridis from a fifth of the way up (S. van der
+// Walt, N. Smith and E. Firing; CC0), dark at the good end. The same colors SurView
+// draws a measured noise floor in, so that a designed one and a measured one are
+// read off one scale. A single ordered progression rather than a red/green pair:
+// the question is how much worse than the best place, and two hues would invent a
+// threshold between them that nothing supports.
 //
-// Public so that a test can name the colour it expects instead of repeating the
-// literals, which is how a test comes to agree with a broken ramp.
-inline constexpr Rgb8 kNoiseFloorRampStops[3] = {
-    {0x0b, 0x3d, 0x4f},
-    {0x2a, 0xa1, 0x98},
-    {0xf2, 0xe3, 0x7a},
+// Public so that a test can name the color it expects instead of repeating it.
+inline constexpr Rgb8 kNoiseFloorRampStops[] = {
+    {0x41, 0x44, 0x87},
+    {0x35, 0x5f, 0x8d},
+    {0x2a, 0x78, 0x8e},
+    {0x21, 0x91, 0x8c},
+    {0x22, 0xa8, 0x84},
+    {0x44, 0xbf, 0x70},
+    {0x7a, 0xd1, 0x51},
+    {0xbd, 0xdf, 0x26},
+    {0xfd, 0xe7, 0x25},
 };
+inline constexpr int kNoiseFloorRampSegments = static_cast<int>(std::size(kNoiseFloorRampStops)) - 1;
 
 // The ramp itself, good (low sigma) to bad. Position is clamped to [0, 1], and
-// 0, 0.5 and 1 land exactly on the three stops.
+// every eighth of it lands exactly on a stop.
 Rgb8 noiseFloorColour(double position);
 
 struct NoiseFloorPicture {

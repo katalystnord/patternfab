@@ -1,5 +1,7 @@
 #include "BoardWindow.h"
 
+#include "Look.h"
+
 #include "NoteLabel.h"
 #include "PreviewWidget.h"
 
@@ -57,6 +59,7 @@ BoardWindow::BoardWindow(QWidget *parent) : QWidget(parent, Qt::Window), drawing
     column->addWidget(note_);
 
     save_ = new QPushButton(tr("Save board and its file…"));
+    save_->setStyleSheet(primaryButtonStyle());
     connect(save_, &QPushButton::clicked, this, [this] {
         const QString folder = QFileDialog::getExistingDirectory(this, tr("Folder for the board"));
         if (!folder.isEmpty()) {

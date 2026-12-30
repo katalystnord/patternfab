@@ -18,6 +18,8 @@ public:
     // Load and display the STL at the given path (replacing any prior mesh).
     void showStl(const QString &path);
     void clear();
+    // The whole relief in view, from the angle it opens at.
+    void lookAtAll();
 
 private:
     vtkSmartPointer<vtkRenderer> renderer_;

@@ -36,6 +36,10 @@ pattern would read as its finest ground; the ramp is logarithmic, because the
 floor spans decades; and the scale stops at the figure 95% of points beat
 rather than at the worst, which is one subset over blank ground.
 
+**One look with GridForge and SurView DIC** (2026-12-31): the same accent, icons, dark
+ground and colors, the noise floor drawn as SurView draws a measured one, one status
+line that says the next step, and a file that no longer matches its settings said.
+
 ## Next
 
 - **A cut layer, for stickers whose islands move independently.** A speckle

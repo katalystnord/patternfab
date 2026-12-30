@@ -1,5 +1,7 @@
 #include "MarkerWindow.h"
 
+#include "Look.h"
+
 #include "NoteLabel.h"
 #include "PreviewWidget.h"
 
@@ -62,6 +64,7 @@ MarkerWindow::MarkerWindow(QWidget *parent) : QWidget(parent, Qt::Window), drawi
     column->addWidget(note_);
 
     save_ = new QPushButton(tr("Save markers…"));
+    save_->setStyleSheet(primaryButtonStyle());
     connect(save_, &QPushButton::clicked, this, [this] {
         const QString folder = QFileDialog::getExistingDirectory(this, tr("Folder for the markers"));
         if (!folder.isEmpty()) {

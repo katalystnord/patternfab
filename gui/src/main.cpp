@@ -1,3 +1,4 @@
+#include "Look.h"
 #include "MainWindow.h"
 
 #include <QVTKOpenGLNativeWidget.h>
@@ -11,6 +12,9 @@ int main(int argc, char *argv[]) {
     QSurfaceFormat::setDefaultFormat(QVTKOpenGLNativeWidget::defaultFormat());
 
     QApplication app(argc, argv);
+    QApplication::setApplicationName(QStringLiteral("PatternFab"));
+    QGuiApplication::setDesktopFileName(QStringLiteral("patternfab"));
+    applyLook(app);
 
     MainWindow window;
     window.show();

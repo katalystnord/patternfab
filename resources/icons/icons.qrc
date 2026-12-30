@@ -1,0 +1,41 @@
+<!-- Written by tools/make-tool-icons.sh. -->
+<RCC>
+  <qresource prefix="/icons">
+    <file alias="pqCaptureScreenshot-16.png">png/pqCaptureScreenshot-16.png</file>
+    <file alias="pqCaptureScreenshot-24.png">png/pqCaptureScreenshot-24.png</file>
+    <file alias="pqCaptureScreenshot-48.png">png/pqCaptureScreenshot-48.png</file>
+    <file alias="pqCaptureScreenshot-96.png">png/pqCaptureScreenshot-96.png</file>
+    <file alias="pqOpen-16.png">png/pqOpen-16.png</file>
+    <file alias="pqOpen-24.png">png/pqOpen-24.png</file>
+    <file alias="pqOpen-48.png">png/pqOpen-48.png</file>
+    <file alias="pqOpen-96.png">png/pqOpen-96.png</file>
+    <file alias="pqResetCamera-16.png">png/pqResetCamera-16.png</file>
+    <file alias="pqResetCamera-24.png">png/pqResetCamera-24.png</file>
+    <file alias="pqResetCamera-48.png">png/pqResetCamera-48.png</file>
+    <file alias="pqResetCamera-96.png">png/pqResetCamera-96.png</file>
+    <file alias="board-16.png">png/board-16.png</file>
+    <file alias="board-24.png">png/board-24.png</file>
+    <file alias="board-48.png">png/board-48.png</file>
+    <file alias="board-96.png">png/board-96.png</file>
+    <file alias="code-marker-16.png">png/code-marker-16.png</file>
+    <file alias="code-marker-24.png">png/code-marker-24.png</file>
+    <file alias="code-marker-48.png">png/code-marker-48.png</file>
+    <file alias="code-marker-96.png">png/code-marker-96.png</file>
+    <file alias="cut-16.png">png/cut-16.png</file>
+    <file alias="cut-24.png">png/cut-24.png</file>
+    <file alias="cut-48.png">png/cut-48.png</file>
+    <file alias="cut-96.png">png/cut-96.png</file>
+    <file alias="print-16.png">png/print-16.png</file>
+    <file alias="print-24.png">png/print-24.png</file>
+    <file alias="print-48.png">png/print-48.png</file>
+    <file alias="print-96.png">png/print-96.png</file>
+    <file alias="stamp-16.png">png/stamp-16.png</file>
+    <file alias="stamp-24.png">png/stamp-24.png</file>
+    <file alias="stamp-48.png">png/stamp-48.png</file>
+    <file alias="stamp-96.png">png/stamp-96.png</file>
+    <file alias="stencil-16.png">png/stencil-16.png</file>
+    <file alias="stencil-24.png">png/stencil-24.png</file>
+    <file alias="stencil-48.png">png/stencil-48.png</file>
+    <file alias="stencil-96.png">png/stencil-96.png</file>
+  </qresource>
+</RCC>

@@ -4,7 +4,9 @@
 #include <patternfab/UncertaintyEngine.h>
 
 #include "BoardWindow.h"
+#include "Look.h"
 #include "MarkerWindow.h"
+#include "NextStep.h"
 #include "NoiseFloorWidget.h"
 #include "NoteLabel.h"
 #include "PreviewWidget.h"
@@ -18,6 +20,7 @@
 #include <patternfab/SvgExport.h>
 #include <patternfab/VectorInput.h>
 
+#include <QAction>
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
@@ -31,11 +34,15 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QSplitter>
+#include <QStackedWidget>
 #include <QStatusBar>
 #include <QTabWidget>
+#include <QToolBar>
 #include <QVBoxLayout>
 
 #include <exception>
+#include <stdexcept>
 
 namespace {
 
@@ -56,18 +63,25 @@ QDoubleSpinBox *makeSpin(double min, double max, double step, int decimals, doub
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     setWindowTitle(QString("PatternFab %1").arg(QString::fromStdString(patternfab::coreVersion())));
+    setWindowIcon(QIcon(QStringLiteral(":/patternfab.png")));
     previewSvgPath_ = QDir(QDir::tempPath()).filePath("patternfab_preview.svg");
     previewStlPath_ = QDir(QDir::tempPath()).filePath("patternfab_preview.stl");
+    buildActions();
     buildUi();
     setExportsEnabled(false);
-    resize(1120, 740);
+    showWhereItStands();
+    resize(1280, 820);
 }
 
-void MainWindow::buildUi() {
-    // --- Menu ---------------------------------------------------------
-    QMenu *fileMenu = menuBar()->addMenu(tr("&File"));
-    fileMenu->addAction(tr("&Open pattern…"), QKeySequence::Open, this, &MainWindow::openPattern);
-    fileMenu->addAction(tr("Make &calibration board…"), this, [this] {
+void MainWindow::buildActions() {
+    const auto act = [this](const char *icon, const QString &name, auto what) {
+        auto *action = new QAction(toolIcon(QString::fromLatin1(icon)), name, this);
+        connect(action, &QAction::triggered, this, what);
+        return action;
+    };
+    openAction_ = act("pqOpen", tr("&Open Pattern…"), &MainWindow::openPattern);
+    openAction_->setShortcut(QKeySequence::Open);
+    boardAction_ = act("board", tr("Make &Calibration Board…"), [this] {
         if (!board_) {
             board_ = new BoardWindow(this);
         }
@@ -75,7 +89,7 @@ void MainWindow::buildUi() {
         board_->raise();
         board_->activateWindow();
     });
-    fileMenu->addAction(tr("Make code &markers…"), this, [this] {
+    markersAction_ = act("code-marker", tr("Make Code &Markers…"), [this] {
         if (!markers_) {
             markers_ = new MarkerWindow(this);
         }
@@ -83,32 +97,80 @@ void MainWindow::buildUi() {
         markers_->raise();
         markers_->activateWindow();
     });
+    svgAction_ = act("stencil", tr("Export SVG, for a Stencil…"), &MainWindow::exportSvg);
+    dxfAction_ = act("cut", tr("Export DXF, for a Laser Cutter…"), &MainWindow::exportDxf);
+    pngAction_ = act("print", tr("Export PNG, for Printing…"), &MainWindow::exportPng);
+    stlAction_ = act("stamp", tr("Export STL, for a Stamp or Mold…"), &MainWindow::exportStl);
+    fitAction_ = act("pqResetCamera", tr("Whole Relief in View"), [this] {
+        previewTabs_->setCurrentWidget(relief3d_);
+        relief3d_->lookAtAll();
+    });
+    pictureAction_ = act("pqCaptureScreenshot", tr("Save Picture…"), [this] {
+        QString path = QFileDialog::getSaveFileName(this, tr("Save Picture"), QString(), tr("Picture (*.png)"));
+        if (path.isEmpty()) {
+            return;
+        }
+        if (!path.endsWith(".png", Qt::CaseInsensitive)) {
+            path += ".png";
+        }
+        if (savePicture(path)) {
+            statusBar()->showMessage(tr("Saved %1").arg(QFileInfo(path).fileName()), 5000);
+        } else {
+            QMessageBox::critical(this, tr("Not saved"), tr("Could not write %1").arg(path));
+        }
+    });
+
+    QMenu *fileMenu = menuBar()->addMenu(tr("&File"));
+    fileMenu->addAction(openAction_);
+    fileMenu->addSeparator();
+    fileMenu->addActions({svgAction_, dxfAction_, pngAction_, stlAction_});
+    fileMenu->addSeparator();
+    fileMenu->addAction(pictureAction_);
     fileMenu->addSeparator();
     fileMenu->addAction(tr("&Quit"), QKeySequence::Quit, this, &QWidget::close);
+    QMenu *makeMenu = menuBar()->addMenu(tr("&Make"));
+    makeMenu->addActions({boardAction_, markersAction_});
+    QMenu *viewMenu = menuBar()->addMenu(tr("&View"));
+    viewMenu->addAction(fitAction_);
 
-    // --- Left control column -----------------------------------------
-    auto *controls = new QWidget;
-    auto *col = new QVBoxLayout(controls);
-    col->setContentsMargins(12, 12, 12, 12);
-    col->setSpacing(8);
+    // Icons alone; the name shows under the pointer, and stands in a menu.
+    const auto bar = [this](const QString &name, const QList<QAction *> &actions) {
+        QToolBar *tools = addToolBar(name);
+        tools->setObjectName(name);
+        tools->setIconSize(QSize(24, 24));
+        tools->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        tools->addActions(actions);
+    };
+    bar(tr("Pattern"), {openAction_});
+    bar(tr("Export"), {svgAction_, dxfAction_, pngAction_, stlAction_});
+    bar(tr("Make"), {boardAction_, markersAction_});
+    bar(tr("Picture"), {fitAction_, pictureAction_});
+    for (QAction *action : findChildren<QAction *>()) {
+        if (!action->icon().isNull()) {
+            QString name = action->text();
+            action->setToolTip(name.remove('&').remove(QStringLiteral("…")));
+        }
+    }
+}
 
-    // Keep the control stack compact so all export actions sit above the fold
-    // rather than behind a scrollbar.
-    const auto tighten = [](QFormLayout *form) {
+void MainWindow::buildUi() {
+    const auto formOf = [](QWidget *owner) {
+        auto *form = new QFormLayout(owner);
         form->setContentsMargins(10, 8, 10, 8);
         form->setVerticalSpacing(6);
         form->setHorizontalSpacing(10);
+        return form;
+    };
+    const auto readOnly = [] {
+        auto *view = new QPlainTextEdit;
+        view->setReadOnly(true);
+        return view;
     };
 
-    auto *openButton = new QPushButton(tr("Open pattern…"));
-    connect(openButton, &QPushButton::clicked, this, &MainWindow::openPattern);
-    col->addWidget(openButton);
-
-    // Loaded pattern summary.
+    // --- Left, above: the pattern -------------------------------------
     auto *patternBox = new QGroupBox(tr("Pattern"));
-    auto *patternForm = new QFormLayout(patternBox);
-    tighten(patternForm);
-    fileLabel_ = new QLabel(tr("(none loaded)"));
+    auto *patternForm = formOf(patternBox);
+    fileLabel_ = new QLabel(tr("(none open)"));
     fileLabel_->setWordWrap(true);
     specimenLabel_ = new QLabel("-");
     resolutionLabel_ = new QLabel("-");
@@ -116,110 +178,70 @@ void MainWindow::buildUi() {
     countLabel_ = new QLabel("-");
     patternForm->addRow(tr("File:"), fileLabel_);
     patternForm->addRow(tr("Specimen:"), specimenLabel_);
-    patternForm->addRow(tr("Imaging res:"), resolutionLabel_);
-    patternForm->addRow(tr("Target speckle:"), speckleLabel_);
+    patternForm->addRow(tr("Camera sees:"), resolutionLabel_);
+    patternForm->addRow(tr("Speckle size:"), speckleLabel_);
     patternForm->addRow(tr("Speckles:"), countLabel_);
-    col->addWidget(patternBox);
 
-    // Manufacturing constraints (drive the report and export bleed comp).
-    auto *constraintBox = new QGroupBox(tr("Manufacturing constraints"));
-    auto *constraintForm = new QFormLayout(constraintBox);
-    tighten(constraintForm);
+    // --- Left, below: can it be made, what can it measure -------------
+    // Two tabs, because they answer different questions, and naming both on
+    // screen is most of what tells a reader the second one exists at all.
+    auto *makePage = new QWidget;
+    auto *makeLayout = new QVBoxLayout(makePage);
+    auto *limits = new QGroupBox(tr("Manufacturing limits"));
+    auto *limitForm = formOf(limits);
     minFeatureSpin_ = makeSpin(0.0, 10.0, 0.01, 3, 0.15, tr(" mm"));
     bleedSpin_ = makeSpin(0.0, 5.0, 0.01, 3, 0.03, tr(" mm"));
     bridgeSpin_ = makeSpin(0.0, 10.0, 0.01, 3, 0.20, tr(" mm"));
-    constraintForm->addRow(tr("Min feature size:"), minFeatureSpin_);
-    constraintForm->addRow(tr("Bleed compensation:"), bleedSpin_);
-    constraintForm->addRow(tr("Min bridge width:"), bridgeSpin_);
-    col->addWidget(constraintBox);
-    for (auto *spin : {minFeatureSpin_, bleedSpin_, bridgeSpin_}) {
-        connect(spin, &QDoubleSpinBox::valueChanged, this, &MainWindow::refreshReport);
-    }
-
-    // Constraint report.
-    auto *reportBox = new QGroupBox(tr("Constraint report"));
-    auto *reportLayout = new QVBoxLayout(reportBox);
-    reportView_ = new QPlainTextEdit;
-    reportView_->setReadOnly(true);
-    // Cap the height so the empty report doesn't devour vertical space and
-    // push the export actions below the fold; it scrolls internally if the
-    // violation list runs long.
-    reportView_->setMinimumHeight(84);
-    reportView_->setMaximumHeight(124);
-    reportLayout->addWidget(reportView_);
-    col->addWidget(reportBox);
-
-    // What the pattern can measure. Beside the constraint report rather than
-    // inside it, because the two answer different questions -- can this be
-    // made, and will it measure anything -- and naming both on screen is most
-    // of what tells a reader the second question exists at all.
-    auto *measurementBox = new QGroupBox(tr("What it can measure"));
-    auto *measurementLayout = new QVBoxLayout(measurementBox);
-    measurementView_ = new QPlainTextEdit;
-    measurementView_->setReadOnly(true);
-    measurementView_->setMinimumHeight(150);
-    measurementView_->setMaximumHeight(210);
-    measurementLayout->addWidget(measurementView_);
-    col->addWidget(measurementBox);
-
-    // Export.
-    auto *exportBox = new QGroupBox(tr("Export"));
-    auto *exportLayout = new QVBoxLayout(exportBox);
-
-    svgButton_ = new QPushButton(tr("Export SVG… (stencil)"));
-    dxfButton_ = new QPushButton(tr("Export DXF… (stencil)"));
-    connect(svgButton_, &QPushButton::clicked, this, &MainWindow::exportSvg);
-    connect(dxfButton_, &QPushButton::clicked, this, &MainWindow::exportDxf);
-    exportLayout->addWidget(svgButton_);
-    exportLayout->addWidget(dxfButton_);
-
-    auto *pngRow = new QHBoxLayout;
-    pngButton_ = new QPushButton(tr("Export PNG… (direct-write)"));
-    connect(pngButton_, &QPushButton::clicked, this, &MainWindow::exportPng);
+    limitForm->addRow(tr("Smallest feature:"), minFeatureSpin_);
+    limitForm->addRow(tr("Bleed compensation:"), bleedSpin_);
+    limitForm->addRow(tr("Narrowest bridge:"), bridgeSpin_);
+    makeLayout->addWidget(limits);
+    auto *output = new QGroupBox(tr("Export settings"));
+    auto *outputForm = formOf(output);
     dpiSpin_ = makeSpin(50.0, 4800.0, 50.0, 0, 600.0, tr(" dpi"));
-    pngRow->addWidget(pngButton_, 1);
-    pngRow->addWidget(dpiSpin_);
-    exportLayout->addLayout(pngRow);
-
-    stlButton_ = new QPushButton(tr("Export STL… (stamp/mold)"));
-    connect(stlButton_, &QPushButton::clicked, this, &MainWindow::exportStl);
-    exportLayout->addWidget(stlButton_);
     baseThicknessSpin_ = makeSpin(0.1, 50.0, 0.1, 2, 2.0, tr(" mm"));
-    baseThicknessSpin_->setToolTip(tr("Relief base-plate thickness"));
     bumpHeightSpin_ = makeSpin(0.05, 20.0, 0.05, 2, 0.8, tr(" mm"));
-    bumpHeightSpin_->setToolTip(tr("Raised bump height at each speckle"));
     meshResSpin_ = makeSpin(1.0, 50.0, 1.0, 1, 8.0, tr(" /mm"));
-    meshResSpin_->setToolTip(tr("Heightfield mesh resolution (samples per mm)"));
-    auto *reliefForm = new QFormLayout;
-    tighten(reliefForm);
-    reliefForm->addRow(tr("Base thickness:"), baseThicknessSpin_);
-    reliefForm->addRow(tr("Bump height:"), bumpHeightSpin_);
-    reliefForm->addRow(tr("Mesh resolution:"), meshResSpin_);
-    exportLayout->addLayout(reliefForm);
-    col->addWidget(exportBox);
+    outputForm->addRow(tr("PNG resolution:"), dpiSpin_);
+    outputForm->addRow(tr("Stamp base thickness:"), baseThicknessSpin_);
+    outputForm->addRow(tr("Stamp bump height:"), bumpHeightSpin_);
+    outputForm->addRow(tr("Stamp mesh resolution:"), meshResSpin_);
+    makeLayout->addWidget(output);
+    reportView_ = readOnly();
+    reportView_->setMinimumHeight(110);
+    makeLayout->addWidget(reportView_, 1);
 
-    col->addStretch(1);
-
+    measurementView_ = readOnly();
+    sideTabs_ = new QTabWidget;
+    sideTabs_->setTabPosition(QTabWidget::North);
     auto *scroll = new QScrollArea;
-    scroll->setWidget(controls);
+    scroll->setWidget(makePage);
     scroll->setWidgetResizable(true);
-    scroll->setMinimumWidth(380);
-    scroll->setMaximumWidth(460);
-    // The control column may scroll vertically on a short window (a visible,
-    // expected affordance); it must never scroll horizontally (sideways-hidden
-    // content is easy to miss entirely).
+    scroll->setFrameShape(QFrame::NoFrame);
+    // It may scroll down on a short window, never sideways, where what is
+    // hidden is easy to miss entirely.
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    sideTabs_->addTab(scroll, tr("Can It Be Made"));
+    sideTabs_->addTab(measurementView_, tr("What It Can Measure"));
 
-    // --- Right preview (tabbed 2D / 3D) ------------------------------
+    auto *left = new QWidget;
+    auto *leftLayout = new QVBoxLayout(left);
+    leftLayout->setContentsMargins(6, 6, 0, 6);
+    leftLayout->addWidget(patternBox);
+    leftLayout->addWidget(sideTabs_, 1);
+    left->setMinimumWidth(340);
+
+    // --- Right: the pictures ------------------------------------------
     preview_ = new PreviewWidget;
     relief3d_ = new ReliefPreviewWidget;
     previewTabs_ = new QTabWidget;
-    previewTabs_->addTab(preview_, tr("2D (stencil / direct-write)"));
-    previewTabs_->addTab(relief3d_, tr("3D relief (stamp / mold)"));
-    // ⚑ A tab of its own rather than an overlay on the stencil preview. The two
-    // answer different questions -- what will be made, and what it will be able
-    // to measure -- and a reader comparing a weak region against the speckle
-    // that caused it switches between them, which is exactly what tabs are.
+    previewTabs_->setDocumentMode(true);
+    previewTabs_->addTab(preview_, tr("Pattern"));
+    previewTabs_->addTab(relief3d_, tr("Stamp in 3D"));
+    // ⚑ A tab of its own rather than an overlay on the pattern. The two answer
+    // different questions -- what will be made, and what it will be able to
+    // measure -- and a reader comparing a weak region against the speckle that
+    // caused it switches between them, which is exactly what tabs are.
     noiseFloor_ = new NoiseFloorWidget;
     // ⚑ The caption goes ABOVE the picture, not below it. A word-wrapped label
     // under a widget that stretches is given one line and painted over, which
@@ -228,42 +250,90 @@ void MainWindow::buildUi() {
     // there was anything to read. NoteLabel is the other half of that fix.
     auto *noiseTab = new QWidget;
     auto *noiseLayout = new QVBoxLayout(noiseTab);
-    noiseLayout->setContentsMargins(10, 8, 10, 0);
-    noiseLayout->setSpacing(6);
+    noiseLayout->setContentsMargins(0, 0, 0, 0);
+    noiseLayout->setSpacing(0);
     noiseFloorNote_ = new NoteLabel;
-    noiseFloorNote_->setText(tr("Open a pattern to see where it can measure."));
+    noiseFloorNote_->setContentsMargins(10, 8, 10, 8);
     noiseLayout->addWidget(noiseFloorNote_);
     noiseLayout->addWidget(noiseFloor_, 1);
-    previewTabs_->addTab(noiseTab, tr("Noise floor (where it can measure)"));
+    previewTabs_->addTab(noiseTab, tr("Noise Floor"));
     connect(previewTabs_, &QTabWidget::currentChanged, this, &MainWindow::onPreviewTabChanged);
 
-    // The relief preview depends on the STL relief parameters; rebuild it when
-    // they change, but only while its tab is visible.
+    // Before there is a pattern, the three things one can begin with.
+    auto *begin = new QWidget;
+    begin->setObjectName(QStringLiteral("begin"));
+    begin->setStyleSheet(QStringLiteral("QWidget#begin { background: %1; } QWidget#begin QLabel { color: #e8e9ea; }")
+                             .arg(graphite.name()));
+    auto *beginLayout = new QVBoxLayout(begin);
+    auto *beginNote = new QLabel(tr("From a speckle pattern to a stamp, a stencil or a print."));
+    auto *openButton = new QPushButton(tr("Open a Pattern"));
+    openButton->setStyleSheet(primaryButtonStyle());
+    connect(openButton, &QPushButton::clicked, openAction_, &QAction::trigger);
+    auto *boardButton = new QPushButton(boardAction_->icon(), tr("Make a Calibration Board"));
+    connect(boardButton, &QPushButton::clicked, boardAction_, &QAction::trigger);
+    auto *markerButton = new QPushButton(markersAction_->icon(), tr("Make Code Markers"));
+    connect(markerButton, &QPushButton::clicked, markersAction_, &QAction::trigger);
+    beginLayout->addStretch(1);
+    beginLayout->addWidget(beginNote, 0, Qt::AlignCenter);
+    beginLayout->addSpacing(10);
+    for (QPushButton *button : {openButton, boardButton, markerButton}) {
+        beginLayout->addWidget(button, 0, Qt::AlignCenter);
+        beginLayout->addSpacing(4);
+    }
+    beginLayout->addStretch(1);
+    pages_ = new QStackedWidget;
+    pages_->addWidget(begin);
+    pages_->addWidget(previewTabs_);
+
+    auto *split = new QSplitter;
+    split->setHandleWidth(6);
+    split->setChildrenCollapsible(false);
+    split->addWidget(left);
+    split->addWidget(pages_);
+    split->setStretchFactor(1, 1);
+    split->setSizes({370, 910});
+    setCentralWidget(split);
+
+    // The limits decide the report and every file; the rest only its own file.
+    for (auto *spin : {minFeatureSpin_, bleedSpin_, bridgeSpin_}) {
+        connect(spin, &QDoubleSpinBox::valueChanged, this, &MainWindow::refreshReport);
+    }
+    connect(bleedSpin_, &QDoubleSpinBox::valueChanged, this, [this] { settingChanged({}); });
+    connect(dpiSpin_, &QDoubleSpinBox::valueChanged, this, [this] { settingChanged(QStringLiteral("png")); });
+    // The relief is expensive to mesh: rebuilt only while its tab is showing.
     for (auto *spin : {baseThicknessSpin_, bumpHeightSpin_, meshResSpin_}) {
         connect(spin, &QDoubleSpinBox::valueChanged, this, [this]() {
             relief3dDirty_ = true;
             if (previewTabs_->currentWidget() == relief3d_) {
                 refreshReliefPreview();
             }
+            settingChanged(QStringLiteral("stl"));
         });
     }
 
-    auto *central = new QWidget;
-    auto *root = new QHBoxLayout(central);
-    root->setContentsMargins(0, 0, 0, 0);
-    root->addWidget(scroll);
-    root->addWidget(previewTabs_, 1);
-    setCentralWidget(central);
-
-    statusBar()->showMessage(tr("Open a PatternFab pattern to begin."));
+    nextStep_ = new QLabel;
+    nextStep_->setObjectName(QStringLiteral("nextStep"));
+    statusBar()->addPermanentWidget(nextStep_, 1);
 }
 
 void MainWindow::setExportsEnabled(bool enabled) {
-    svgButton_->setEnabled(enabled);
-    dxfButton_->setEnabled(enabled);
-    pngButton_->setEnabled(enabled);
-    stlButton_->setEnabled(enabled);
+    for (QAction *action : {svgAction_, dxfAction_, pngAction_, stlAction_, fitAction_, pictureAction_}) {
+        action->setEnabled(enabled);
+    }
 }
+
+void MainWindow::settingChanged(const QString &onlyFor) {
+    if (stands_.exported.isEmpty()
+        || (!onlyFor.isEmpty() && QFileInfo(stands_.exported).suffix().toLower() != onlyFor)) {
+        return;
+    }
+    stands_.changedSinceExport = true;
+    showWhereItStands();
+}
+
+void MainWindow::showWhereItStands() { nextStep_->setText(nextStep(stands_)); }
+
+bool MainWindow::savePicture(const QString &path) { return previewTabs_->currentWidget()->grab().save(path, "PNG"); }
 
 patternfab::ManufacturingConstraints MainWindow::currentConstraints() const {
     patternfab::ManufacturingConstraints c;
@@ -301,10 +371,12 @@ void MainWindow::loadPattern(const QString &path) {
     speckleLabel_->setText(tr("%1 mm").arg(p.targetSpeckleSizeMm));
     countLabel_->setText(QString::number(pattern_->primitives.size()));
 
+    stands_ = {};
+    stands_.patternOpen = true;
     setExportsEnabled(true);
+    pages_->setCurrentWidget(previewTabs_);
     refreshReport();
     refreshPreview();
-    statusBar()->showMessage(tr("Loaded %1").arg(QFileInfo(path).fileName()), 5000);
 }
 
 void MainWindow::refreshReport() {
@@ -336,6 +408,10 @@ void MainWindow::refreshReport() {
                     .arg(QString::fromStdString(v.message));
     }
     reportView_->setPlainText(text);
+    stands_.needsTiling = report.patternRequiresTiling;
+    stands_.cannotBeMade =
+        static_cast<int>(report.minimumFeatureSizeViolations.size() + report.bridgingViolations.size());
+    showWhereItStands();
     refreshMeasurement();
 }
 
@@ -445,53 +521,46 @@ patternfab::Pattern MainWindow::fabricationGeometry() const {
     return patternfab::applyBleedCompensation(*pattern_, currentConstraints());
 }
 
-void MainWindow::runExport(const QString &title, const QString &filter, const QString &suffix,
-                           const std::function<void(const patternfab::Pattern &, const std::string &)> &write) {
+void MainWindow::exportTo(const QString &path) {
+    const patternfab::Pattern geo = fabricationGeometry();
+    const std::string to = path.toStdString();
+    const QString kind = QFileInfo(path).suffix().toLower();
+    if (kind == "svg") {
+        patternfab::exportPatternToSvg(geo, to);
+    } else if (kind == "dxf") {
+        patternfab::exportPatternToDxf(geo, to);
+    } else if (kind == "png") {
+        patternfab::exportPatternToPng(geo, to, dpiSpin_->value());
+    } else if (kind == "stl") {
+        patternfab::exportPatternToStl(geo, to, currentRelief());
+    } else {
+        throw std::invalid_argument("PatternFab writes .svg, .dxf, .png and .stl.");
+    }
+    stands_.exported = QFileInfo(path).fileName();
+    stands_.changedSinceExport = false;
+    showWhereItStands();
+}
+
+void MainWindow::askAndExport(const QString &title, const QString &kind) {
     if (!pattern_) {
         return;
     }
-    QString path = QFileDialog::getSaveFileName(this, title, QString(), filter);
+    QString path =
+        QFileDialog::getSaveFileName(this, title, QString(), QString("%1 (*.%2)").arg(kind.toUpper(), kind));
     if (path.isEmpty()) {
         return;
     }
-    if (!suffix.isEmpty() && !path.endsWith(suffix, Qt::CaseInsensitive)) {
-        path += suffix;
+    if (!path.endsWith('.' + kind, Qt::CaseInsensitive)) {
+        path += '.' + kind;
     }
     try {
-        const patternfab::Pattern geo = fabricationGeometry();
-        write(geo, path.toStdString());
-        statusBar()->showMessage(tr("Exported %1").arg(QFileInfo(path).fileName()), 5000);
+        exportTo(path);
     } catch (const std::exception &e) {
         QMessageBox::critical(this, tr("Export failed"), QString::fromUtf8(e.what()));
     }
 }
 
-void MainWindow::exportSvg() {
-    runExport(tr("Export SVG"), tr("SVG (*.svg)"), ".svg",
-              [](const patternfab::Pattern &p, const std::string &path) {
-                  patternfab::exportPatternToSvg(p, path);
-              });
-}
-
-void MainWindow::exportDxf() {
-    runExport(tr("Export DXF"), tr("DXF (*.dxf)"), ".dxf",
-              [](const patternfab::Pattern &p, const std::string &path) {
-                  patternfab::exportPatternToDxf(p, path);
-              });
-}
-
-void MainWindow::exportPng() {
-    const double dpi = dpiSpin_->value();
-    runExport(tr("Export PNG"), tr("PNG (*.png)"), ".png",
-              [dpi](const patternfab::Pattern &p, const std::string &path) {
-                  patternfab::exportPatternToPng(p, path, dpi);
-              });
-}
-
-void MainWindow::exportStl() {
-    const patternfab::ReliefParameters relief = currentRelief();
-    runExport(tr("Export STL"), tr("STL (*.stl)"), ".stl",
-              [relief](const patternfab::Pattern &p, const std::string &path) {
-                  patternfab::exportPatternToStl(p, path, relief);
-              });
-}
+void MainWindow::exportSvg() { askAndExport(tr("Export SVG"), "svg"); }
+void MainWindow::exportDxf() { askAndExport(tr("Export DXF"), "dxf"); }
+void MainWindow::exportPng() { askAndExport(tr("Export PNG"), "png"); }
+void MainWindow::exportStl() { askAndExport(tr("Export STL"), "stl"); }

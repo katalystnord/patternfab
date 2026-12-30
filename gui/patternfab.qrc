@@ -1,0 +1,7 @@
+<!-- The window's icon: PNG, since Qt reads SVG only where its plugin is installed.
+     Made with: rsvg-convert -w 256 packaging/patternfab.svg -->
+<RCC>
+  <qresource prefix="/">
+    <file alias="patternfab.png">../packaging/patternfab-256.png</file>
+  </qresource>
+</RCC>
