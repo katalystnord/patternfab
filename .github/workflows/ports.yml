@@ -2,7 +2,7 @@ name: ports
 
 # PatternFab on Windows and macOS: built from conda-forge's Qt and VTK, the
 # whole suite run, then packaged, and each package installed and run as a
-# user gets it. As TenSense's and GridForge's are.
+# user gets it. As MatterSense's and GridForge's are.
 
 on:
   workflow_dispatch:
