@@ -1,0 +1,162 @@
+PatternFab, Katalyst Nord.
+Licensed under the GNU Lesser General Public License, version 2.1 or later
+(see LICENSE).
+
+Third-party software shipped with PatternFab
+------------------------------------------
+
+Each part below: who holds its copyright, its license, and the files it
+is in. Each license's text is kept once, in licenses/ (installed to
+share/doc/patternfab/licenses); with an MIT or BSD license the copyright
+line given here goes with that text. "Windows:" names the part's files
+in the Windows install, "macOS:" in the macOS app; the packaging fails if
+an install holds a library that no part here names (tools/check-notice.py).
+The Windows and macOS libraries are conda-forge's, unchanged; where each
+one's source is, and how it was built, is in its recipe at
+https://github.com/conda-forge.
+
+Libraries PatternFab is built on
+
+Qt 6 (Core, Gui, Widgets, OpenGLWidgets, Svg), https://www.qt.io/
+  Copyright (C) The Qt Company Ltd. and other contributors
+  LGPL-3.0-only (licenses/LGPL-3.0-only.txt, licenses/GPL-3.0-only.txt)
+  Windows: Qt6*.dll qwindows.dll qsvg.dll qsvgicon.dll
+  macOS: libQt6*.dylib libqcocoa.dylib libqsvg.dylib libqsvgicon.dylib
+VTK, https://vtk.org/
+  Copyright (c) 1993-2015 Ken Martin, Will Schroeder, Bill Lorensen
+  BSD-3-Clause (licenses/BSD-3-Clause.txt)
+  Windows: vtk*.dll
+  macOS: libvtk*.dylib
+  Within VTK: verdict, Copyright 2003,2006,2019 National Technology &
+  Engineering Solutions of Sandia, LLC (NTESS), BSD-3-Clause; token,
+  Copyright 2020-2023 Kitware, Inc., BSD-3-Clause; exprtk, Copyright (c)
+  1999-2024 Arash Partow, MIT; fast_float, Copyright (c) 2021 The
+  fast_float authors, MIT; PEGTL, Copyright (c) 2007-2020 Dr. Colin
+  Hirsch and Daniel Frey, MIT; loguru, public domain
+  (licenses/loguru-public-domain.txt).
+oneTBB, https://github.com/uxlfoundation/oneTBB
+  Copyright (c) 2005-2023 Intel Corporation
+  Apache-2.0 (licenses/Apache-2.0.txt)
+  Windows: tbb12.dll
+  macOS: libtbb*.dylib
+dime, https://github.com/coin3d/dime (compiled into the programs)
+  Copyright (c) Kongsberg Oil & Gas Technologies AS
+  BSD-3-Clause (licenses/BSD-3-Clause.txt)
+JSON for Modern C++, https://github.com/nlohmann/json (compiled into the
+  programs): Copyright (c) 2013-2026 Niels Lohmann; MIT (licenses/MIT.txt)
+
+Libraries those use (Windows: from conda-forge)
+
+Brotli: Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors; MIT.
+  Windows: brotli*.dll
+  macOS: libbrotli*.dylib
+FreeType: Copyright 1996-2002, 2006 David Turner, Robert Wilhelm and
+  Werner Lemberg; FreeType License, chosen of its two (licenses/FTL.txt).
+  Windows: freetype.dll
+  macOS: libfreetype*.dylib
+double-conversion: Copyright 2006-2011 the V8 project authors;
+  BSD-3-Clause. Windows: double-conversion.dll
+  macOS: libdouble-conversion*.dylib
+fmt: Copyright (c) 2012-present Victor Zverovich and {fmt} contributors;
+  MIT. Windows: fmt.dll
+  macOS: libfmt*.dylib
+ICU: Copyright (c) 2016-2025 Unicode, Inc.; Copyright (c) 1995-2016
+  International Business Machines Corporation and others; the Unicode
+  License v3 and the third-party terms with it (licenses/ICU.txt).
+  Windows: icu*.dll
+  macOS: libicu*.dylib
+JsonCpp: Copyright (c) 2007-2010 Baptiste Lepilleur and The JsonCpp
+  Authors; MIT. Windows: jsoncpp.dll
+  macOS: libjsoncpp*.dylib
+LERC: Copyright 2015-2026 Esri; Apache-2.0. Windows: Lerc.dll
+  macOS: libLerc*.dylib
+libdeflate: Copyright 2016 Eric Biggers; Copyright 2024 Google LLC; MIT.
+  Windows: deflate.dll
+  macOS: libdeflate*.dylib
+Expat: Copyright (c) 1998-2000 Thai Open Source Software Center Ltd and
+  Clark Cooper; Copyright (c) 2001-2025 Expat maintainers; MIT.
+  Windows: libexpat.dll
+  macOS: libexpat*.dylib
+libjpeg-turbo: Copyright (C) 2009-2026 D. R. Commander and others; the
+  IJG license, BSD-3-Clause and Zlib, as its own file says
+  (licenses/libjpeg-turbo.md). Windows: jpeg*.dll
+  macOS: libjpeg*.dylib
+XZ Utils (liblzma): Copyright (C) The XZ Utils authors and contributors;
+  0BSD (licenses/0BSD.txt). Windows: liblzma.dll
+  macOS: liblzma*.dylib
+libpng: Copyright (c) 1995-2026 The PNG Reference Library Authors;
+  PNG Reference Library License v2 (licenses/libpng-2.0.txt).
+  Windows: libpng*.dll
+  macOS: libpng*.dylib
+LibTIFF: Copyright (c) 1988-1997 Sam Leffler; Copyright (c) 1991-1997
+  Silicon Graphics, Inc.; libtiff license (licenses/libtiff.txt).
+  Windows: tiff.dll
+  macOS: libtiff*.dylib
+libwebp: Copyright (c) 2010 Google Inc.; BSD-3-Clause.
+  macOS: libwebp*.dylib libsharpyuv*.dylib
+zlib: Copyright (C) 1995-2026 Jean-loup Gailly and Mark Adler; Zlib
+  (licenses/Zlib.txt). Windows: zlib.dll
+  macOS: libz.*.dylib
+LZ4: Copyright (c) 2011-2020 Yann Collet; BSD-2-Clause. Windows: lz4.dll
+  macOS: liblz4*.dylib
+PCRE2: Copyright (c) 1997-2007 University of Cambridge; Copyright (c)
+  2007-2024 Philip Hazel; Copyright (c) 2009-2024 Zoltan Herczeg;
+  BSD-3-Clause. Windows: pcre2-*.dll
+  macOS: libpcre2-*.dylib
+pugixml: Copyright (c) 2006-2025 Arseny Kapoulkine; MIT.
+  Windows: pugixml.dll
+  macOS: libpugixml*.dylib
+Zstandard: Copyright (c) Meta Platforms, Inc. and affiliates;
+  BSD-3-Clause. Windows: zstd.dll
+  macOS: libzstd*.dylib
+
+Libraries on macOS only (from conda-forge; their copyright lines read from
+the Apple silicon packages, 2026-12-21)
+
+libc++, the LLVM project's C++ standard library: the LLVM Project;
+  Apache-2.0 WITH LLVM-exception (licenses/Apache-2.0.txt,
+  licenses/LLVM-exception.txt); its older parts Copyright (c) 2009-2019 by
+  the contributors listed in its CREDITS.TXT, University of
+  Illinois/NCSA license. macOS: libc++*.dylib
+GLib: Copyright (C) 1995-1997 Peter Mattis, Spencer Kimball and Josh
+  MacDonald, and others; LGPL-2.1-or-later (licenses/LGPL-2.1-only.txt
+  holds the text). macOS: libglib-*.dylib
+GNU libiconv: Copyright (C) 1999-2024 Free Software Foundation, Inc.;
+  LGPL-2.1 (licenses/LGPL-2.1-only.txt). macOS: libiconv*.dylib
+GNU libintl (gettext): Copyright (C) 1995-2026 Free Software Foundation,
+  Inc.; LGPL-2.1-or-later (licenses/LGPL-2.1-only.txt holds the text).
+  macOS: libintl*.dylib
+The Microsoft Visual C++ runtime, from Visual Studio, redistributed under
+  Microsoft's terms (licenses/Microsoft-Visual-Cpp-Runtime.txt).
+  Windows: vcruntime140*.dll msvcp140*.dll concrt140.dll
+
+Libraries in the Linux AppImage, from Ubuntu
+
+Besides those above it carries the libraries they need there, among them
+Open MPI, UCX, GLib, systemd's libraries and JBIG-KIT (GPL-2.0-or-later,
+through LibTIFF). Each one's copyright and license is
+in the AppImage, as Ubuntu gives it: usr/share/doc/<package>/copyright.
+The source of those under the GPL or LGPL, in the versions carried, is
+beside the AppImage on its release page
+(PatternFab-<version>-linux-library-sources.tar). The .deb carries
+none of them: it uses the system's.
+
+The Windows installer (PatternFab-*-Windows-x86_64.exe), in it but not
+installed by it
+
+NSIS 3.12, https://nsis.sourceforge.io/
+  Copyright (C) 1999-2026 NSIS Contributors; zlib license
+  (licenses/Zlib.txt). Its MultiUser page: Copyright 2008-2026 Joost
+  Verburg, zlib license. Its LZMA decompressor: Igor Pavlov and Amir
+  Szekely; Common Public License 1.0 with NSIS's exception
+  (licenses/CPL-1.0.txt); its source is NSIS's, at
+  https://sourceforge.net/projects/nsis/files/NSIS%203/3.12/
+CMake's NSIS template for CPack, as cmake/nsis/NSIS.template.in carries
+  it with PatternFab's changes: Copyright 2000-2026 Kitware, Inc. and
+  Contributors; BSD-3-Clause (licenses/BSD-3-Clause.txt).
+
+The tools' icons, compiled into the programs
+
+ParaView's, https://gitlab.kitware.com/paraview/paraview (resources/icons)
+  Copyright (c) 2000 Kitware Inc.; BSD-3-Clause, in full in
+  resources/icons/paraview/Copyright.txt.

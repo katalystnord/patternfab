@@ -1,0 +1,148 @@
+name: ports
+
+# PatternFab on Windows and macOS: built from conda-forge's Qt and VTK, the
+# whole suite run, then packaged, and each package installed and run as a
+# user gets it. As TenSense's and GridForge's are.
+
+on:
+  push:
+    branches: [packages]
+  workflow_dispatch:
+  # release.yml and mac.yml, for their packages
+  workflow_call:
+    inputs:
+      systems:
+        description: The machines to build on, as a JSON list
+        type: string
+        default: '["windows-2025"]'
+      ref:
+        description: What to build, when not the commit that asked
+        type: string
+        default: ''
+
+jobs:
+  port:
+    name: PatternFab on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        # The Mac has its own workflow, mac.yml, so that a Mac nobody has
+        # free never holds up the others.
+        os: ${{ fromJSON(inputs.systems || '["windows-2025"]') }}
+    defaults:
+      run:
+        shell: bash -el {0}
+    env:
+      # The oldest macOS the app runs on; tools/macos/smoke-test.sh checks
+      # that no library in it asks for a newer one.
+      MACOSX_DEPLOYMENT_TARGET: '13.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # git describe, for the build id
+          ref: ${{ inputs.ref }}
+
+      - name: MSVC
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Dependencies (conda-forge)
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: .github/ports/environment.yml
+          # VTK's CMake files name its FFmpeg module on macOS, where
+          # conda-forge ships it apart. NSIS makes Windows's installer.
+          create-args: ${{ runner.os == 'macOS' && 'vtk-io-ffmpeg=9.5.2' || 'nsis=3.12' }}
+          cache-environment: true
+
+      - name: Where the dependencies are
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then prefix="$(cygpath -m "$CONDA_PREFIX/Library")"; else prefix="$CONDA_PREFIX"; fi
+          echo "CMAKE_PREFIX_PATH=$prefix" >> "$GITHUB_ENV"
+
+      - name: dime, which conda-forge has not
+        run: tools/build-dime.sh "$CMAKE_PREFIX_PATH"
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPATTERNFAB_INSTALL_RUNTIME=ON \
+            -DPATTERNFAB_RUNTIME_DIRS="$CMAKE_PREFIX_PATH/bin"
+
+      - name: Build
+        id: build
+        run: cmake --build build
+
+      # The Windows runner has no GPU and its own OpenGL is too old for VTK:
+      # Mesa's software one (pal1000/mesa-dist-win, MIT) beside the tests,
+      # where Windows looks first. It is in no package.
+      - name: OpenGL for the tests (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          curl -sSfL -o mesa.7z \
+            https://github.com/pal1000/mesa-dist-win/releases/download/26.3.1/mesa3d-26.3.1-release-msvc.7z
+          echo "64e84cf13d67dd354640bf443ed0445e6a83afd06a5729f0750b3744d633b3f1  mesa.7z" | sha256sum -c
+          7z e -obuild/gui mesa.7z x64/opengl32.dll x64/libgallium_wgl.dll > /dev/null
+
+      - name: Test
+        env:
+          QT_FORCE_STDERR_LOGGING: '1'   # Qt's tests say why, on Windows too
+          GALLIUM_DRIVER: llvmpipe
+        run: ctest --test-dir build --output-on-failure --timeout 600 -j 3
+
+      # The packages are tried after a failed test too: one run says all it
+      # can. The job is red either way.
+      - name: Install tree (Windows)
+        if: runner.os == 'Windows' && !cancelled() && steps.build.outcome == 'success'
+        run: |
+          cmake --install build --prefix dist/PatternFab
+          du -sh dist/PatternFab
+
+      - name: The installer and the .zip (Windows)
+        if: runner.os == 'Windows' && !cancelled() && steps.build.outcome == 'success'
+        run: |
+          makensis="$(find "$CONDA_PREFIX" -iname makensis.exe | head -1)"
+          test -n "$makensis" || { echo "no makensis.exe in the environment"; exit 1; }
+          python tools/check-nsis-template.py "$(cygpath -w "$(command -v cmake)")"
+          # From beside cmake: Chocolatey's own cpack is on the runner's PATH
+          cpack="$(dirname "$(command -v cmake)")/cpack"
+          (cd build && "$cpack" -G "NSIS;ZIP" -B "$GITHUB_WORKSPACE/dist/packages" \
+             -D "CPACK_NSIS_EXECUTABLE=$(cygpath -m "$makensis")")
+          rm -rf dist/packages/_CPack_Packages
+          ls -l dist/packages
+
+      - name: The installer installs, runs and uninstalls (Windows)
+        if: runner.os == 'Windows' && !cancelled() && steps.build.outcome == 'success'
+        shell: pwsh
+        run: pwsh tools/windows/installer-test.ps1 dist/packages dist/PatternFab build/gui
+
+      # Finder lays out the image's window; one that never answers ends the
+      # step, not the job's whole time.
+      - name: The disk image (macOS)
+        if: runner.os == 'macOS' && !cancelled() && steps.build.outcome == 'success'
+        timeout-minutes: 15
+        run: |
+          cpack="$(dirname "$(command -v cmake)")/cpack"
+          # hdiutil now and then says "Resource busy" on these machines
+          # (2026-12-31); that, and nothing else, is tried again.
+          set -o pipefail
+          for try in 1 2 3; do
+            if (cd build && "$cpack" -G DragNDrop -B "$GITHUB_WORKSPACE/dist/packages") 2>&1 | tee cpack.log; then break; fi
+            if [ "$try" = 3 ] || ! grep -q 'Resource busy' cpack.log; then exit 1; fi
+            rm -rf dist/packages
+            sleep 20
+          done
+          rm -rf dist/packages/_CPack_Packages
+          ls -l dist/packages
+
+      - name: The disk image mounts and its app runs (macOS)
+        if: runner.os == 'macOS' && !cancelled() && steps.build.outcome == 'success'
+        run: tools/macos/dmg-test.sh dist/packages "$CONDA_PREFIX/lib"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        with:
+          name: packages-${{ matrix.os }}
+          path: dist/packages/PatternFab-*
+          if-no-files-found: error

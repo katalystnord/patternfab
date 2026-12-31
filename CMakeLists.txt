@@ -98,6 +98,9 @@ set_target_properties(dime::dime PROPERTIES
     IMPORTED_LOCATION "${DIME_LIBRARY}"
     INTERFACE_INCLUDE_DIRECTORIES "${DIME_INCLUDE_DIR}"
 )
+if(WIN32)  # tools/build-dime.sh makes it a static library, and its headers ask which it is
+    set_property(TARGET dime::dime PROPERTY INTERFACE_COMPILE_DEFINITIONS DIME_NOT_DLL)
+endif()
 
 # Testing is enabled at the TOP level deliberately. Called from core/ instead,
 # as it was, CTest writes its test list only under build/core, and `ctest` run
@@ -112,7 +115,27 @@ if(PATTERNFAB_BUILD_GUI)
 endif()
 
 # What an installed PatternFab is: the two programs, and what a desktop needs to offer the window.
+# With PATTERNFAB_INSTALL_RUNTIME (Windows, macOS) everything they load comes along, and
+# cmake/Packaging.cmake makes the installer, the .zip and the disk image of it.
 include(GNUInstallDirs)
+option(PATTERNFAB_INSTALL_RUNTIME "Windows and macOS: install every library and Qt plugin the programs need" OFF)
+set(PATTERNFAB_RUNTIME_DIRS "" CACHE STRING "Windows: folders the programs' DLLs are found in, for PATTERNFAB_INSTALL_RUNTIME")
+if((WIN32 OR APPLE) AND PATTERNFAB_INSTALL_RUNTIME)
+    set(pf_doc_dir share/doc/patternfab)
+    set(pf_program_dir bin)
+    if(APPLE)
+        set(pf_program_dir MacOS)
+    endif()
+    install(TARGETS patternfab-cli patternfab-gui RUNTIME_DEPENDENCY_SET pf_runtime
+            RUNTIME DESTINATION ${pf_program_dir})
+    install(FILES examples/sample_pattern.json DESTINATION share/patternfab/examples)
+    install(FILES LICENSE NOTICE README.md DESTINATION ${pf_doc_dir})
+    install(DIRECTORY licenses/ DESTINATION ${pf_doc_dir}/licenses)
+    install(FILES resources/icons/paraview/Copyright.txt DESTINATION ${pf_doc_dir}
+            RENAME ParaView-icons-BSD-3-Clause.txt)
+    include(cmake/Packaging.cmake)
+    return()
+endif()
 install(TARGETS patternfab-cli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES examples/sample_pattern.json DESTINATION ${CMAKE_INSTALL_DATADIR}/patternfab/examples)
 install(FILES LICENSE README.md DESTINATION ${CMAKE_INSTALL_DOCDIR})

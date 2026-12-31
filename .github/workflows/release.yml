@@ -1,0 +1,153 @@
+name: release
+
+# Every package PatternFab is given out as, built from a fresh clone and
+# checked as a user gets it: the AppImage and the .deb here, Windows's
+# installer and .zip and macOS's two disk images by ports.yml. On a version
+# tag (v0.4.0, ...) they are gathered into one DRAFT release: what goes out
+# under a version number is a person's decision, published by hand.
+#
+# Linux is built on ubuntu-26.04, the first runner image whose VTK is built
+# against Qt 6. An AppImage does not carry the C library, so it needs a
+# distribution of about that age or newer.
+
+on:
+  push:
+    tags: ['v*']
+    branches: [packages]
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+permissions:
+  contents: write
+
+env:
+  DEBIAN_FRONTEND: noninteractive
+  NEEDRESTART_MODE: a
+
+jobs:
+  linux:
+    name: AppImage and .deb
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # git describe needs history and tags for the build id
+
+      # qt6-svg-plugins: the packaging deploys Qt's SVG icon engine (the
+      # window icon is an SVG) and stops when it is missing (first run,
+      # 2026-11-12: "Cannot deploy non-existing library file ...
+      # libqsvgicon.so").
+      - name: Install dependencies
+        uses: ./.github/actions/apt-deps
+        timeout-minutes: 60
+        with:
+          cache-key: apt-patternfab-appimage-26.04
+          need-vtk-qt: 'true'
+          packages: >-
+            ninja-build cmake g++
+            qt6-base-dev qt6-base-dev-tools qt6-svg-dev libgl1-mesa-dev
+            libdime-dev nlohmann-json3-dev patchelf xvfb desktop-file-utils
+            qt6-svg-plugins qt6-qpa-plugins
+            build-essential debhelper devscripts lintian curl
+
+      - name: The tag is the version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n 's/^project(PatternFab VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          test "$GITHUB_REF_NAME" = "v$version" || { echo "the tag $GITHUB_REF_NAME is not v$version" >&2; exit 1; }
+
+      - name: Build the AppImage
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1   # runners have no FUSE
+        run: tools/make-appimage.sh dist
+
+      # The GPL and LGPL libraries it carries from Ubuntu, in source, go
+      # beside it on the release page.
+      - name: The carried libraries' source
+        run: |
+          version=$(sed -n 's/^project(PatternFab VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          tools/library-sources.sh build-appimage/AppDir "dist/PatternFab-$version-linux-library-sources.tar"
+
+      - name: Build the .deb
+        run: tools/make-deb.sh dist/deb
+
+      # The packaged program, not the build tree, with a scrubbed
+      # environment so nothing from the build can be helping: it must say
+      # its version, and its window must come up on a bare X server and stay
+      # up (ended by the timeout, exit 124) with no missing library or plugin.
+      - name: Check that it runs
+        run: |
+          set -euo pipefail
+          image=$(ls "$PWD"/dist/PatternFab-*-x86_64.AppImage)
+          echo "Built: $image ($(du -h "$image" | cut -f1))"
+          env -i HOME="$HOME" PATH=/usr/bin:/bin APPIMAGE_EXTRACT_AND_RUN=1 \
+            "$image" --version | tee version.txt
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            grep -q "^PatternFab ${GITHUB_REF_NAME#v} " version.txt \
+              || { echo "the tag and the program's version differ"; exit 1; }
+          fi
+          set +e
+          # DISPLAY and XAUTHORITY are xvfb-run's, read inside its shell; a
+          # bare env -i would drop them and the window could never connect.
+          timeout 20 xvfb-run -a -s "-screen 0 1280x800x24" sh -c \
+            'exec env -i HOME="$HOME" PATH=/usr/bin:/bin DISPLAY="$DISPLAY" \
+               XAUTHORITY="$XAUTHORITY" APPIMAGE_EXTRACT_AND_RUN=1 \
+               LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=xcb "$0"' "$image" > run.log 2>&1
+          status=$?
+          set -e
+          cat run.log
+          [ "$status" -eq 124 ] || { echo "the window exited early (status $status)"; exit 1; }
+          if grep -Ei "could not (load|find)|cannot open shared object" run.log; then exit 1; fi
+
+      # As a user installs it; and what it installs works.
+      - name: The .deb installs, works and goes
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y ./dist/deb/patternfab_*_amd64.deb
+          /usr/bin/patternfab-gui --version
+          /usr/bin/patternfab-cli /usr/share/patternfab/examples/sample_pattern.json made | tail -1 | grep -q "Pipeline OK"
+          test -s made/pattern.stl
+          set +e
+          timeout 20 xvfb-run -a -s "-screen 0 1280x800x24" \
+            env LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=xcb /usr/bin/patternfab-gui
+          [ $? -eq 124 ] || { echo "the installed window exited early"; exit 1; }
+          set -e
+          sudo apt-get remove -y patternfab
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-linux
+          path: |
+            dist/PatternFab-*
+            dist/deb/patternfab_*
+          if-no-files-found: error
+
+  ports:
+    uses: ./.github/workflows/ports.yml
+
+  draft:
+    name: One draft release
+    needs: [linux, ports]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: packages-*
+          path: packages
+      - name: Gather them
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir all
+          find packages -type f -exec mv -t all {} +
+          (cd all && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
+          tag="$GITHUB_REF_NAME"
+          gh release create "$tag" all/* --draft --title "PatternFab ${tag#v}" \
+            --notes-file "packaging/release-notes/$tag.md" \
+            || gh release upload "$tag" all/* --clobber

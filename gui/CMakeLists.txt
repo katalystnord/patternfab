@@ -30,6 +30,17 @@ target_link_libraries(patternfab-gui PRIVATE
     VTK::RenderingOpenGL2
 )
 
+# On Windows and the Mac the program is what a user sees in a folder: PatternFab, with its icon,
+# no console beside it, and UTF-8 for its file names.
+if(WIN32 OR APPLE)
+    set_target_properties(patternfab-gui PROPERTIES OUTPUT_NAME PatternFab)
+endif()
+if(WIN32)
+    set_target_properties(patternfab-gui PROPERTIES WIN32_EXECUTABLE TRUE)
+    target_sources(patternfab-gui PRIVATE ${PROJECT_SOURCE_DIR}/resources/windows/patternfab.rc
+                                          ${PROJECT_SOURCE_DIR}/resources/windows/utf8.manifest)
+endif()
+
 vtk_module_autoinit(
     TARGETS patternfab-gui
     MODULES ${VTK_LIBRARIES}
@@ -77,7 +88,7 @@ add_test(NAME patternfab-gui-tests-next-step COMMAND patternfab-gui-tests-next-s
 find_program(PATTERNFAB_XVFB xvfb-run)
 if(PATTERNFAB_XVFB)
     get_target_property(_pf_gui_sources patternfab-gui SOURCES)
-    list(REMOVE_ITEM _pf_gui_sources src/main.cpp)
+    list(FILTER _pf_gui_sources EXCLUDE REGEX "src/main.cpp|resources/windows")
     add_executable(patternfab-gui-tests-window tests/test_main_window.cpp ${_pf_gui_sources})
     target_include_directories(patternfab-gui-tests-window PRIVATE src)
     target_compile_definitions(patternfab-gui-tests-window PRIVATE

@@ -3,10 +3,21 @@
 
 #include <QVTKOpenGLNativeWidget.h>
 
+#include <patternfab/Core.h>
+
 #include <QApplication>
 #include <QSurfaceFormat>
 
+#include <iostream>
+#include <string>
+
 int main(int argc, char *argv[]) {
+    // Before Qt, so that it answers without a screen.
+    if (argc == 2 && std::string(argv[1]) == "--version") {
+        std::cout << "PatternFab " << patternfab::coreVersion() << std::endl;
+        return 0;
+    }
+
     // Required before any QVTKOpenGLNativeWidget is constructed: it fixes the
     // OpenGL context format the embedded VTK render window shares.
     QSurfaceFormat::setDefaultFormat(QVTKOpenGLNativeWidget::defaultFormat());

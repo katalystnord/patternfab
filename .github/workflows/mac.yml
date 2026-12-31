@@ -1,0 +1,22 @@
+name: mac
+
+# PatternFab's disk images, for Apple silicon and Intel, built, tested and
+# run as ports.yml does it. Apart from release.yml: GitHub's Macs are often
+# all taken. The images are the run's artifacts; a person puts them on the
+# release.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The tag or commit to build
+        default: ''
+
+jobs:
+  mac:
+    uses: ./.github/workflows/ports.yml
+    with:
+      systems: '["macos-26", "macos-15-intel"]'
+      ref: ${{ inputs.ref }}
