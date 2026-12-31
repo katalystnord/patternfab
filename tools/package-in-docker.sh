@@ -6,7 +6,7 @@ here=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 docker build -q -t patternfab-deb:26.04 - >/dev/null <<'D'
 FROM ubuntu:26.04
 RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-    git xz-utils dpkg-dev debhelper lintian g++ cmake ninja-build qt6-base-dev qt6-svg-dev \
+    git xz-utils dpkg-dev debhelper lintian build-essential cmake ninja-build qt6-base-dev qt6-svg-dev \
     libvtk9-dev libvtk9-qt-dev libgl-dev libdime-dev nlohmann-json3-dev >/dev/null
 D
 docker run --rm --memory 10g --cpus 8 --user "$(id -u):$(id -g)" -e HOME=/tmp -e DEB_BUILD_OPTIONS=parallel=8 \
