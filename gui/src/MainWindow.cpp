@@ -20,6 +20,7 @@
 #include <patternfab/SvgExport.h>
 #include <patternfab/VectorInput.h>
 
+#include <QScreen>
 #include <QAction>
 #include <QDir>
 #include <QDoubleSpinBox>
@@ -70,7 +71,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     buildUi();
     setExportsEnabled(false);
     showWhereItStands();
-    resize(1280, 820);
+    // No larger than the screen, less its own title bar and edges: squeezed by the system while it opens, a
+    // window can show as stripes on a Mac.
+    resize(QSize(1280, 820).boundedTo(screen()->availableSize() - QSize(16, 48)));
 }
 
 void MainWindow::buildActions() {
