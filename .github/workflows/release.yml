@@ -86,7 +86,7 @@ jobs:
           env -i HOME="$HOME" PATH=/usr/bin:/bin APPIMAGE_EXTRACT_AND_RUN=1 \
             "$image" --version | tee version.txt
           if [ "$GITHUB_REF_TYPE" = tag ]; then
-            grep -q "^PatternFab ${GITHUB_REF_NAME#v} " version.txt \
+            grep -qE "^PatternFab ${GITHUB_REF_NAME#v}( |$)" version.txt \
               || { echo "the tag and the program's version differ"; exit 1; }
           fi
           set +e
