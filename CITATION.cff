@@ -1,0 +1,29 @@
+# Machine-readable citation metadata: GitHub's "Cite this repository" button,
+# reference managers and Zenodo all read it. The version is the one in
+# CMakeLists.txt; the release workflow refuses a tag where they differ.
+cff-version: 1.2.0
+message: "If you use PatternFab in work you publish, please cite it as below, with the version you used."
+title: "PatternFab"
+abstract: >-
+  A free, open-source, cross-platform program that turns a speckle pattern for
+  digital image correlation into something that can be made: a stamp, a
+  stencil, a transfer or a print. It checks beforehand whether the pattern can
+  be made and how finely a camera could measure on it, and makes calibration
+  boards and code markers.
+type: software
+authors:
+  - family-names: "Sandquist"
+    given-names: "David"
+    affiliation: "Katalyst Nord AB"
+version: "0.4.0"
+date-released: "2026-12-31"
+license: "LGPL-2.1-or-later"
+repository-code: "https://github.com/katalystnord/patternfab"
+url: "https://katalystnord.github.io/patternfab/"
+keywords:
+  - digital image correlation
+  - DIC
+  - speckle pattern
+  - experimental mechanics
+  - strain measurement
+  - camera calibration

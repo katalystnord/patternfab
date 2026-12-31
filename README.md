@@ -123,6 +123,17 @@ SurView measures. Same Qt and VTK stack, same license, same ecosystem.
 - **SurView DIC** measures it. Speckle images in, displacement and strain
   fields out, into ParaView and FreeCAD.
 
+## How to cite
+
+If you use PatternFab in work you publish, please cite it with the version you
+used. GitHub's *Cite this repository* button gives the reference, from
+[CITATION.cff](CITATION.cff):
+
+> Sandquist, D. (2026). *PatternFab* (version 0.4.0) [Computer software].
+> Katalyst Nord AB. https://github.com/katalystnord/patternfab
+
+Please cite the authors of the method you applied the pattern with as well.
+
 ## Acknowledgements
 
 The code markers are ArUco's 4 x 4 markers with the numbering of OpenCV's
