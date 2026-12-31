@@ -3,7 +3,7 @@
 namespace patternfab {
 
 std::string coreVersion() {
-    return "0.1.0";
+    return PATTERNFAB_VERSION;
 }
 
 } // namespace patternfab

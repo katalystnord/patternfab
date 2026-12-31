@@ -53,3 +53,4 @@ vtk_module_autoinit(
 
 # enable_testing() lives at the top level, not here -- see the note there.
 add_subdirectory(tests)
+set_source_files_properties(src/Core.cpp PROPERTIES COMPILE_DEFINITIONS PATTERNFAB_VERSION="${PROJECT_VERSION}")
