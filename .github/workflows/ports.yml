@@ -5,8 +5,6 @@ name: ports
 # user gets it. As TenSense's and GridForge's are.
 
 on:
-  push:
-    branches: [packages]
   workflow_dispatch:
   # release.yml and mac.yml, for their packages
   workflow_call:
