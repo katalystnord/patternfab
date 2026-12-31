@@ -110,3 +110,17 @@ add_subdirectory(cli)
 if(PATTERNFAB_BUILD_GUI)
     add_subdirectory(gui)
 endif()
+
+# What an installed PatternFab is: the two programs, and what a desktop needs to offer the window.
+include(GNUInstallDirs)
+install(TARGETS patternfab-cli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES examples/sample_pattern.json DESTINATION ${CMAKE_INSTALL_DATADIR}/patternfab/examples)
+install(FILES LICENSE README.md DESTINATION ${CMAKE_INSTALL_DOCDIR})
+if(PATTERNFAB_BUILD_GUI)
+    install(TARGETS patternfab-gui RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(FILES packaging/patternfab.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    install(FILES packaging/patternfab.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+    # The tools' icons are ParaView's, compiled in; its license asks for its notice to go along.
+    install(FILES resources/icons/paraview/Copyright.txt resources/icons/README.md
+            DESTINATION ${CMAKE_INSTALL_DOCDIR}/icons)
+endif()

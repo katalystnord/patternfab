@@ -16,6 +16,7 @@
 #include <patternfab/CalibrationBoard.h>
 #include <patternfab/MarkerSheet.h>
 #include <patternfab/ConstraintEngine.h>
+#include <patternfab/Core.h>
 #include <patternfab/DxfExport.h>
 #include <patternfab/PngExport.h>
 #include <patternfab/Pattern.h>
@@ -71,6 +72,10 @@ static int makeMarkers(int argc, char *argv[]) {
 }
 
 int main(int argc, char *argv[]) {
+    if (argc == 2 && std::string(argv[1]) == "--version") {
+        std::cout << "PatternFab " << patternfab::coreVersion() << "\n";
+        return 0;
+    }
     if (argc >= 2 && std::string(argv[1]) == "board" && (argc == 6 || argc == 7)) {
         return makeBoard(argc, argv);
     }

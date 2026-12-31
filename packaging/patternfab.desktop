@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=PatternFab
+GenericName=Speckle pattern maker
+Comment=Turn a speckle pattern into a stamp, a stencil, a transfer or a print
+Exec=patternfab-gui %f
+Icon=patternfab
+Terminal=false
+Categories=Science;Engineering;
+Keywords=DIC;speckle;pattern;stamp;stencil;calibration;
+StartupNotify=true

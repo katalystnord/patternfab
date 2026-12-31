@@ -1,0 +1,34 @@
+Source: patternfab
+Section: science
+Priority: optional
+Maintainer: Katalyst Nord <katalystnord@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13),
+               cmake,
+               ninja-build,
+               qt6-base-dev,
+               qt6-svg-dev,
+               libvtk9-dev,
+               libvtk9-qt-dev,
+               libgl-dev,
+               libdime-dev,
+               nlohmann-json3-dev
+Standards-Version: 4.7.0
+Homepage: https://github.com/katalystnord/patternfab
+Vcs-Git: https://github.com/katalystnord/patternfab.git
+Vcs-Browser: https://github.com/katalystnord/patternfab
+Rules-Requires-Root: no
+
+Package: patternfab
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+         qt6-qpa-plugins,
+         qt6-svg-plugins
+Description: speckle patterns that can be made, for digital image correlation
+ PatternFab turns a drawn speckle pattern into the file for a stamp, a mold,
+ a stencil, a transfer or a print, at true size. It says beforehand whether
+ the printer or cutter can make it, and how small a movement a camera could
+ measure on it.
+ .
+ It also makes calibration boards and code markers for SurView DIC. The same
+ work runs without a window as patternfab-cli.

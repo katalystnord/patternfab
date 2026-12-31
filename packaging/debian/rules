@@ -1,0 +1,16 @@
+#!/usr/bin/make -f
+# PatternFab's .deb (built by tools/make-deb.sh).
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+%:
+	dh $@ --buildsystem=cmake+ninja
+
+override_dh_auto_configure:
+	dh_auto_configure -- -DCMAKE_BUILD_TYPE=Release
+
+# The tests run before every commit and in CI; here the window's would need a screen.
+override_dh_auto_test:
+
+# The LGPL's text is Debian's own copy (debian/copyright).
+execute_after_dh_auto_install:
+	rm debian/patternfab/usr/share/doc/patternfab/LICENSE
