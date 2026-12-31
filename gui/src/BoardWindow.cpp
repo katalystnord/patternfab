@@ -7,6 +7,7 @@
 
 #include <patternfab/SvgExport.h>
 
+#include <QDir>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
 #include <QFormLayout>
@@ -103,7 +104,7 @@ void BoardWindow::save(const QString &folder) {
         const QString stem =
             QString::fromStdString(patternfab::writeBoard(*board_, folder.toStdString(), dpi_->value()));
         saved_->setText(tr("Saved as %1, with .svg, .dxf and .png to make it from. Keep the .json: it is what "
-                           "SurView opens to know this board.").arg(stem));
+                           "SurView opens to know this board.").arg(QDir::toNativeSeparators(stem)));
     } catch (const std::exception &e) {
         saved_->setText(tr("Not saved: %1").arg(QString::fromUtf8(e.what())));
     }

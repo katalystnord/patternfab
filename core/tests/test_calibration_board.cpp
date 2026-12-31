@@ -302,6 +302,7 @@ void aBoardIsWrittenWithItsFileAndSaysWhatToMeasure() {
     std::ifstream file(stem + ".json");
     std::stringstream text;
     text << file.rdbuf();
+    file.close();  // or Windows will not let it be taken away below
     check(text.str() == patternfab::boardFile(board), "the file written is not the board's file");
     check(stem.find(patternfab::boardId(board)) != std::string::npos, "the files are not named by the id");
 

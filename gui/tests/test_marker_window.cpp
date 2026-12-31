@@ -66,7 +66,7 @@ int main(int argc, char *argv[]) {
     const QString stem = folder.filePath("markers-12-to-15-7.5mm");
     check(QFile::exists(stem + ".svg") && QFile::exists(stem + ".dxf") && QFile::exists(stem + ".png"),
           "the sheet on screen is not the one saved");
-    check(onScreen(window).contains(stem), "it does not say where the sheet went");
+    check(onScreen(window).contains(QDir::toNativeSeparators(stem)), "it does not say where the sheet went");
     whole.at(1)->setValue(5);
     check(!onScreen(window).contains("Saved as"), "a changed sheet still says it was saved");
     window.save(stem + ".svg");

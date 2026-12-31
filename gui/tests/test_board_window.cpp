@@ -75,7 +75,7 @@ int main(int argc, char *argv[]) {
     check(file.open(QIODevice::ReadOnly) && file.readAll().toStdString() == patternfab::boardFile(board),
           "the file saved is not that of the board on screen");
     check(QFile::exists(stem + ".dxf"), "no drawing was saved");
-    check(onScreen(window).contains(stem), "it does not say where the board went");
+    check(onScreen(window).contains(QDir::toNativeSeparators(stem)), "it does not say where the board went");
 
     // "Saved" belongs to the board that was saved.
     spacing->setValue(5.0);

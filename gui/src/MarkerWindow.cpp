@@ -7,6 +7,7 @@
 
 #include <patternfab/SvgExport.h>
 
+#include <QDir>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
 #include <QFormLayout>
@@ -107,7 +108,7 @@ void MarkerWindow::save(const QString &folder) {
     try {
         const QString stem =
             QString::fromStdString(patternfab::writeMarkerSheet(*sheet_, folder.toStdString(), dpi_->value()));
-        saved_->setText(tr("Saved as %1, with .svg, .dxf and .png to print from.").arg(stem));
+        saved_->setText(tr("Saved as %1, with .svg, .dxf and .png to print from.").arg(QDir::toNativeSeparators(stem)));
     } catch (const std::exception &e) {
         saved_->setText(tr("Not saved: %1").arg(QString::fromUtf8(e.what())));
     }
