@@ -24,6 +24,8 @@
 // Negative-checked by widening each guard in turn and watching the matching
 // case go red; recorded per the regime rather than assumed.
 
+#include "temp_path.h"
+
 #include <patternfab/DxfExport.h>
 #include <patternfab/PngExport.h>
 #include <patternfab/StlExport.h>
@@ -99,7 +101,7 @@ patternfab::Pattern makeValidPattern() {
 // Somewhere the write would succeed if it got that far, so that a refusal is
 // evidence of the guard rather than of an unwritable path.
 std::string outputPath(const std::string &name) {
-    return "/tmp/patternfab_refusal_" + name;
+    return tempPath("patternfab_refusal_") + name;
 }
 
 patternfab::ReliefParameters validRelief() {

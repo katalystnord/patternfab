@@ -41,6 +41,11 @@ if(PATTERNFAB_SANITIZE)
     add_link_options(-fsanitize=address,undefined)
 endif()
 
+if(MSVC)  # M_PI, and std::min not a macro
+    add_compile_definitions(_USE_MATH_DEFINES NOMINMAX)
+    add_compile_options(/utf-8)
+endif()
+
 # Gui (QPainter) and Svg (QSvgGenerator) are what core itself needs. Widgets
 # and OpenGLWidgets are the window's alone -- OpenGLWidgets because
 # QVTKOpenGLNativeWidget derives from QOpenGLWidget.
@@ -88,7 +93,7 @@ endif()
 
 find_package(nlohmann_json REQUIRED)
 
-find_library(DIME_LIBRARY NAMES dime)
+find_library(DIME_LIBRARY NAMES dime dime0s)  # dime0s: its static library on Windows
 find_path(DIME_INCLUDE_DIR NAMES dime/Base.h)
 if(NOT DIME_LIBRARY OR NOT DIME_INCLUDE_DIR)
     message(FATAL_ERROR "dime library not found - install libdime-dev")

@@ -4,6 +4,8 @@
 // what comes back is whatever sits beyond the buffer, and a pattern built from
 // it need not differ in any way a case could state.
 
+#include "temp_path.h"
+
 #include <patternfab/RasterInput.h>
 #include <patternfab/VectorInput.h>
 
@@ -144,9 +146,9 @@ void a_file_is_offered_to_the_reader_its_extension_names() {
 
     // Formats we do support: missing from disk, so they fail - but at the
     // READING stage, having been given a reader.
-    for (const char *name : {"/tmp/patternfab_absent.tif",
-                             "/tmp/patternfab_absent.tiff",
-                             "/tmp/patternfab_absent.png"}) {
+    for (const std::string &name : {tempPath("patternfab_absent.tif"),
+                             tempPath("patternfab_absent.tiff"),
+                             tempPath("patternfab_absent.png")}) {
         const std::string said = refusalFor(name);
         check(said.find("Failed to read") != std::string::npos,
               std::string("a supported format was turned away as unsupported: ")
@@ -164,7 +166,7 @@ void a_file_is_offered_to_the_reader_its_extension_names() {
     // can see it. Whether 9.1 behaves the same for a bad signature as for a
     // missing file is not verified; this case is here to find out.
     {
-        const std::string fake = "/tmp/patternfab_not_really.png";
+        const std::string fake = tempPath("patternfab_not_really.png");
         std::ofstream(fake) << "this is text, not a PNG\n";
         const std::string said = refusalFor(fake);
         std::remove(fake.c_str());
@@ -174,7 +176,7 @@ void a_file_is_offered_to_the_reader_its_extension_names() {
 
     // And one we do not: turned away for what it is, before any reader is
     // asked to open it.
-    const std::string said = refusalFor("/tmp/patternfab_absent.jpg");
+    const std::string said = refusalFor(tempPath("patternfab_absent.jpg"));
     check(said.find("Unsupported raster format") != std::string::npos,
           "an unsupported format was not named as such: " + said);
 }

@@ -1,3 +1,5 @@
+#include "temp_path.h"
+
 #include <patternfab/StlExport.h>
 
 #include <vtkNew.h>
@@ -106,7 +108,7 @@ void the_mesh_is_as_fine_as_the_resolution_asked_for() {
     relief.bumpHeightMm = 0.8;
     relief.meshResolutionPerMm = 2.0;
 
-    const std::string path = "/tmp/patternfab_mesh_resolution.stl";
+    const std::string path = tempPath("patternfab_mesh_resolution.stl");
     patternfab::exportPatternToStl(pattern, path, relief);
 
     vtkNew<vtkSTLReader> reader;
