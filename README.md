@@ -1,3 +1,5 @@
+<img src="packaging/patternfab.svg" width="112" alt="">
+
 # PatternFab
 
 Takes an optimized, non-periodic DIC speckle pattern and exports
