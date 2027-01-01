@@ -24,6 +24,7 @@ from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MARK = ROOT / "packaging" / "patternfab.svg"
+SMALL = ROOT / "packaging" / "patternfab-small.svg"    # drawn for 48 pixels and less
 ICO = ROOT / "resources" / "windows" / "patternfab.ico"
 ICNS = ROOT / "resources" / "macos" / "PatternFab.icns"
 BACKGROUND_SVG = ROOT / "resources" / "macos" / "dmg-background.svg"
@@ -56,7 +57,7 @@ def pages(path: pathlib.Path) -> list[str]:
 
 def main() -> int:
     # The logo in the disk image's window is the same drawing.
-    logo = "".join(re.findall(r"<path[^>]*/>", MARK.read_text()))
+    logo = "".join(re.findall(r"<path[^>]*/>", SMALL.read_text()))
     text, found = re.subn(r"<!-- logo -->.*<!-- end -->", lambda _: f"<!-- logo -->{logo}<!-- end -->",
                           BACKGROUND_SVG.read_text())
     if found != 1:
@@ -71,10 +72,10 @@ def main() -> int:
 
         # ImageMagick writes the small sizes as bitmaps and 256 as PNG,
         # the layout Windows' own icons have.
-        subprocess.run(["magick"] + [str(render(MARK, folder, s)) for s in ICO_SIZES] + [str(ICO)],
+        subprocess.run(["magick"] + [str(render(SMALL if s <= 48 else MARK, folder, s)) for s in ICO_SIZES] + [str(ICO)],
                        check=True)
 
-        pictures = [Image.open(render(MARK, folder, s)).convert("RGBA") for s in ICNS_SIZES]
+        pictures = [Image.open(render(SMALL if s <= 48 else MARK, folder, s)).convert("RGBA") for s in ICNS_SIZES]
         pictures[-1].save(ICNS, format="ICNS", append_images=pictures[:-1])
 
         # 72 dpi for the 1x page and 144 for the 2x, as ParaView's, so
