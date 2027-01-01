@@ -137,7 +137,7 @@ If you use PatternFab in work you publish, please cite it with the version you
 used. GitHub's *Cite this repository* button gives the reference, from
 [CITATION.cff](CITATION.cff):
 
-> Sandquist, D. (2026). *PatternFab* (version 0.4.0) [Computer software].
+> Sandquist, D. (2027). *PatternFab* (version 0.5.0) [Computer software].
 > Katalyst Nord AB. https://github.com/katalystnord/patternfab
 
 Please cite the authors of the method you applied the pattern with as well.
