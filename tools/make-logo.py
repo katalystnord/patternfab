@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Draws PatternFab's logo, packaging/patternfab.svg: a stamp lifted off the speckle it has printed.
 
-Its colors and the gaps between flat faces are GridForge's. The speckles are white
-on any ground. Needs numpy and shapely. Run tools/make-icons.py afterward, which
-makes every other icon from it.
+Its colors, and the gaps between flat faces, are those of GridForge and
+MatterSense. The speckles are white on any ground. Needs numpy and shapely. Run
+tools/make-icons.py afterward, which makes every other icon from it.
 """
 import pathlib
 import numpy as np
@@ -13,7 +13,7 @@ from shapely.ops import unary_union
 
 GAP, MARGIN = 8, 12
 TOP, THICK, PRINT = 0.2, 0.5, -1.05        # heights: the stamp's top, its thickness, the print's place
-TOP_FACE, LEFT_FACE, RIGHT_FACE, LIT, SHADED, SHEET = "#f9b748", "#e46b3f", "#c94149", "#9fc63d", "#5fb55c", "#0e5f8f"
+TOP_FACE, LEFT_FACE, RIGHT_FACE, LIT, SHADED, SHEET = "#f9b748", "#e46b3f", "#c94149", "#9fc63d", "#5fb55c", "#2374b5"
 SPECKLES = [(-.55, .62, .24), (.62, -.55, .24), (.58, .58, .3), (-.05, .78, .15), (.78, -.05, .15)]     # x, y, radius
 HANDLE = [(.2, .5), (.27, .36), (.4, .23), (.58, .18), (.8, .18), (.92, .25)] \
     + [(1.25 + .42 * np.sin(a), .48 * np.cos(a)) for a in np.radians(np.arange(-50, 91, 10))]           # height, radius
