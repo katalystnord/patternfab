@@ -96,7 +96,14 @@ void NoiseFloorWidget::paintEvent(QPaintEvent *) {
                                     patternfab::kNoFloorColour.b));
 
     const int gap = 10;
-    const int rampWidth = std::max(1, bar.width() - swatch - gap);
+    const QString coarseText = tr("too coarse");
+    const int coarse = scale_.goalPx > 0.0 ? std::max(barHeight, metrics.horizontalAdvance(coarseText) + 6) : 0;
+    const QRect beyond(absent.left() - gap - coarse, bar.top(), coarse, barHeight);
+    if (coarse) {
+        painter.fillRect(beyond, QColor(patternfab::kBeyondGoalColour.r, patternfab::kBeyondGoalColour.g,
+                                        patternfab::kBeyondGoalColour.b));
+    }
+    const int rampWidth = std::max(1, bar.width() - swatch - gap - (coarse ? coarse + gap : 0));
     for (int x = 0; x < rampWidth; ++x) {
         const double position = rampWidth > 1
                                     ? static_cast<double>(x) / (rampWidth - 1)
@@ -109,6 +116,9 @@ void NoiseFloorWidget::paintEvent(QPaintEvent *) {
     painter.setPen(QColor(0x55, 0x59, 0x5f));
     painter.drawRect(QRect(bar.left(), bar.top(), rampWidth, barHeight));
     painter.drawRect(absent);
+    if (coarse) {
+        painter.drawRect(beyond);
+    }
 
     const std::vector<std::string> labels = patternfab::noiseFloorScaleLabels(scale_, 4);
     painter.setPen(QColor(0xdd, 0xdd, 0xdd));
@@ -132,6 +142,9 @@ void NoiseFloorWidget::paintEvent(QPaintEvent *) {
             x -= textWidth / 2;
         }
         painter.drawText(x, labelRow.bottom(), text);
+    }
+    if (coarse) {
+        painter.drawText(beyond.center().x() - metrics.horizontalAdvance(coarseText) / 2, labelRow.bottom(), coarseText);
     }
     const QString noneText = tr("none");
     painter.drawText(absent.center().x() - metrics.horizontalAdvance(noneText) / 2,

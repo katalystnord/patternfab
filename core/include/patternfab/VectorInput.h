@@ -26,4 +26,8 @@ namespace patternfab {
 // unrecognized shape, unreadable file).
 Pattern loadPatternFromVectorFile(const std::string &path);
 
+// Writes the same file, the goal with it if there is one. Throws std::runtime_error
+// if it cannot be written.
+void savePatternToVectorFile(const Pattern &pattern, const std::string &path);
+
 } // namespace patternfab

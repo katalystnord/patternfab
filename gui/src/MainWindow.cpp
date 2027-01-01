@@ -1,5 +1,6 @@
 #include "MainWindow.h"
 
+#include <patternfab/MeasurementGoal.h>
 #include <patternfab/NoiseFloorImage.h>
 #include <patternfab/UncertaintyEngine.h>
 
@@ -9,6 +10,7 @@
 #include "NextStep.h"
 #include "NoiseFloorWidget.h"
 #include "NoteLabel.h"
+#include "PlanWindow.h"
 #include "PreviewWidget.h"
 #include "ReliefPreviewWidget.h"
 
@@ -35,6 +37,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QSpinBox>
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QStatusBar>
@@ -84,6 +87,15 @@ void MainWindow::buildActions() {
     };
     openAction_ = act("pqOpen", tr("&Open Pattern…"), &MainWindow::openPattern);
     openAction_->setShortcut(QKeySequence::Open);
+    planAction_ = act("goal", tr("&Plan a Measurement…"), [this] {
+        if (!plan_) {
+            plan_ = new PlanWindow(this);
+            connect(plan_, &PlanWindow::drawn, this, &MainWindow::loadPattern);
+        }
+        plan_->show();
+        plan_->raise();
+        plan_->activateWindow();
+    });
     boardAction_ = act("board", tr("Make &Calibration Board…"), [this] {
         if (!board_) {
             board_ = new BoardWindow(this);
@@ -132,7 +144,7 @@ void MainWindow::buildActions() {
     fileMenu->addSeparator();
     fileMenu->addAction(tr("&Quit"), QKeySequence::Quit, this, &QWidget::close);
     QMenu *makeMenu = menuBar()->addMenu(tr("&Make"));
-    makeMenu->addActions({boardAction_, markersAction_});
+    makeMenu->addActions({planAction_, boardAction_, markersAction_});
     QMenu *viewMenu = menuBar()->addMenu(tr("&View"));
     viewMenu->addAction(fitAction_);
 
@@ -146,7 +158,7 @@ void MainWindow::buildActions() {
     };
     bar(tr("Pattern"), {openAction_});
     bar(tr("Export"), {svgAction_, dxfAction_, pngAction_, stlAction_});
-    bar(tr("Make"), {boardAction_, markersAction_});
+    bar(tr("Make"), {planAction_, boardAction_, markersAction_});
     bar(tr("Picture"), {fitAction_, pictureAction_});
     for (QAction *action : findChildren<QAction *>()) {
         if (!action->icon().isNull()) {
@@ -215,6 +227,25 @@ void MainWindow::buildUi() {
     makeLayout->addWidget(reportView_, 1);
 
     measurementView_ = readOnly();
+    auto *seePage = new QWidget;
+    auto *seeLayout = new QVBoxLayout(seePage);
+    auto *with = new QGroupBox(tr("Measured with"));
+    auto *withForm = formOf(with);
+    patchSpin_ = new QSpinBox;
+    patchSpin_->setRange(3, patternfab::kLargestSubsetRadiusPx);
+    patchSpin_->setValue(patternfab::kSubsetRadiusPx);
+    patchSpin_->setSuffix(tr(" px"));
+    patchSpin_->setKeyboardTracking(false);
+    patchSpin_->setToolTip(tr("The subset radius in SurView: how large a patch of the pattern is compared"));
+    withForm->addRow(tr("Subset radius:"), patchSpin_);
+    movementSpin_ = makeSpin(0.0, 100000.0, 0.5, 2, 0.0, tr(" µm"));
+    movementSpin_->setSpecialValueText(tr("not said"));
+    movementSpin_->setKeyboardTracking(false);
+    withForm->addRow(tr("Smallest movement to see:"), movementSpin_);
+    seeLayout->addWidget(with);
+    seeLayout->addWidget(measurementView_, 1);
+    connect(patchSpin_, &QSpinBox::valueChanged, this, &MainWindow::refreshMeasurement);
+    connect(movementSpin_, &QDoubleSpinBox::valueChanged, this, &MainWindow::refreshMeasurement);
     sideTabs_ = new QTabWidget;
     sideTabs_->setTabPosition(QTabWidget::North);
     auto *scroll = new QScrollArea;
@@ -225,7 +256,7 @@ void MainWindow::buildUi() {
     // hidden is easy to miss entirely.
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     sideTabs_->addTab(scroll, tr("Can It Be Made"));
-    sideTabs_->addTab(measurementView_, tr("What It Can Measure"));
+    sideTabs_->addTab(seePage, tr("What It Can Measure"));
 
     auto *left = new QWidget;
     auto *leftLayout = new QVBoxLayout(left);
@@ -262,7 +293,7 @@ void MainWindow::buildUi() {
     previewTabs_->addTab(noiseTab, tr("Noise Floor"));
     connect(previewTabs_, &QTabWidget::currentChanged, this, &MainWindow::onPreviewTabChanged);
 
-    // Before there is a pattern, the three things one can begin with.
+    // Before there is a pattern, the four things one can begin with.
     auto *begin = new QWidget;
     begin->setObjectName(QStringLiteral("begin"));
     begin->setStyleSheet(QStringLiteral("QWidget#begin { background: %1; } QWidget#begin QLabel { color: #e8e9ea; }")
@@ -272,6 +303,8 @@ void MainWindow::buildUi() {
     auto *openButton = new QPushButton(tr("Open a Pattern"));
     openButton->setStyleSheet(primaryButtonStyle());
     connect(openButton, &QPushButton::clicked, openAction_, &QAction::trigger);
+    auto *planButton = new QPushButton(planAction_->icon(), tr("Plan a Measurement"));
+    connect(planButton, &QPushButton::clicked, planAction_, &QAction::trigger);
     auto *boardButton = new QPushButton(boardAction_->icon(), tr("Make a Calibration Board"));
     connect(boardButton, &QPushButton::clicked, boardAction_, &QAction::trigger);
     auto *markerButton = new QPushButton(markersAction_->icon(), tr("Make Code Markers"));
@@ -279,7 +312,7 @@ void MainWindow::buildUi() {
     beginLayout->addStretch(1);
     beginLayout->addWidget(beginNote, 0, Qt::AlignCenter);
     beginLayout->addSpacing(10);
-    for (QPushButton *button : {openButton, boardButton, markerButton}) {
+    for (QPushButton *button : {openButton, planButton, boardButton, markerButton}) {
         beginLayout->addWidget(button, 0, Qt::AlignCenter);
         beginLayout->addSpacing(4);
     }
@@ -374,6 +407,13 @@ void MainWindow::loadPattern(const QString &path) {
     speckleLabel_->setText(tr("%1 mm").arg(p.targetSpeckleSizeMm));
     countLabel_->setText(QString::number(pattern_->primitives.size()));
 
+    {
+        // What it was drawn for, or what is usual.
+        const QSignalBlocker patch(patchSpin_), movement(movementSpin_);
+        patchSpin_->setValue(pattern_->goal ? pattern_->goal->subsetRadiusPx : patternfab::kSubsetRadiusPx);
+        movementSpin_->setValue(pattern_->goal ? pattern_->goal->smallestMovementMm * 1000.0 : 0.0);
+    }
+
     stands_ = {};
     stands_.patternOpen = true;
     setExportsEnabled(true);
@@ -430,18 +470,34 @@ void MainWindow::refreshMeasurement() {
     patternfab::SensorNoiseProfile noise;
     noise.S = 1.2e-4;
     noise.O = 4.0e-6;
+    patternfab::ImagingConditions conditions;
+    if (pattern_->goal) {
+        noise = {pattern_->goal->noiseS, pattern_->goal->noiseO};
+        conditions = pattern_->goal->conditions;
+    }
+    const double neededPx =
+        movementSpin_->value() / 1000.0 * pattern_->params.imagingResolutionPxPerMm / patternfab::kTimesTheNoise;
 
     QString text;
     try {
         const patternfab::NoiseFloorMap floorMap =
-            patternfab::computeNoiseFloorMap(*pattern_, noise, patternfab::kSubsetRadiusPx);
+            patternfab::computeNoiseFloorMap(*pattern_, noise, patchSpin_->value(), conditions);
         const patternfab::NoiseFloorSummary summary = patternfab::summariseNoiseFloor(floorMap);
+        if (neededPx > 0.0) {
+            const double share = 100.0 * patternfab::shareWithin(floorMap, neededPx);
+            text += share >= 95.0
+                        ? tr("✓ It sees movements from %1 µm at %2% of the points.\n\n").arg(movementSpin_->value()).arg(share, 0, 'f', 0)
+                        : tr("⚠ It sees movements from %1 µm at only %2% of the points. A larger subset radius helps, or finer "
+                             "and closer speckles. The Noise Floor picture shows where.\n\n")
+                              .arg(movementSpin_->value())
+                              .arg(share, 0, 'f', 0);
+        }
         text += QString::fromStdString(patternfab::describeNoiseFloor(floorMap, summary));
 
         // The same figures as a picture, from the same map -- computed once and
         // handed to both, so the panel and the picture cannot come to disagree
         // about the same pattern.
-        const patternfab::NoiseFloorScale scale = patternfab::scaleNoiseFloor(summary);
+        const patternfab::NoiseFloorScale scale = patternfab::scaleNoiseFloor(summary, neededPx);
         noiseFloor_->showMap(floorMap, scale);
         noiseFloorNote_->setText(QString::fromStdString(
             patternfab::noiseFloorScaleCaption(floorMap.subsetRadiusPx, scale)));

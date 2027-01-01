@@ -4,10 +4,14 @@
 // there is a pattern; places that cannot be made not counted; a PNG's resolution said
 // to change a stamp; a stamp's height, and the bleed, not said to change a file; an
 // unknown format let through; a tool in no menu; an icon that draws nothing; the
-// pattern without its white sheet.
+// pattern without its white sheet. 2027-01-01: a goal kept from the last pattern; a patch
+// chosen and not used.
 
 #include "Look.h"
 #include "MainWindow.h"
+
+#include <patternfab/MeasurementGoal.h>
+#include <patternfab/VectorInput.h>
 
 #include <QVTKOpenGLNativeWidget.h>
 
@@ -20,6 +24,8 @@
 #include <QLabel>
 #include <QMenu>
 #include <QMenuBar>
+#include <QPlainTextEdit>
+#include <QSpinBox>
 #include <QSurfaceFormat>
 #include <QTabWidget>
 #include <QTemporaryDir>
@@ -96,7 +102,7 @@ int main(int argc, char *argv[]) {
             check(inMenus.contains(action), name + ": in no menu");
         }
     }
-    check(tools == 9, "a tool is missing from the toolbars");
+    check(tools == 10, "a tool is missing from the toolbars");
     const auto exports = [&] {
         int enabled = 0;
         for (QAction *action : inMenus) {
@@ -137,6 +143,52 @@ int main(int argc, char *argv[]) {
         refused = true;
     }
     check(refused, "a format nobody knows is written");
+
+    // A pattern drawn for a goal brings its patch and its goal; the sample has none and gets the usual ones.
+    auto *patch = [&] {
+        for (auto *spin : window.findChildren<QSpinBox *>()) {
+            if (spin->suffix().contains("px")) {
+                return spin;
+            }
+        }
+        return static_cast<QSpinBox *>(nullptr);
+    }();
+    auto *movement = box(window, "Smallest movement to see:");
+    const auto sees = [&] {
+        for (auto *view : window.findChildren<QPlainTextEdit *>()) {
+            if (view->toPlainText().contains("noise floor")) {
+                return view->toPlainText();
+            }
+        }
+        return QString();
+    };
+    check(patch->value() == 16 && movement->value() == 0.0 && !sees().contains("It sees movements"), "a goal nobody gave");
+    patternfab::MeasurementRequest request;
+    request.specimenWidthMm = 40.0;
+    request.specimenHeightMm = 25.0;
+    request.pixelsAcross = 800;
+    request.smallestMovementMm = 0.0012;
+    const patternfab::MeasurementPlan plan = patternfab::planMeasurement(request);
+    const QString planned = folder.filePath("planned.json");
+    patternfab::savePatternToVectorFile(patternfab::drawPlannedPattern(plan), planned.toStdString());
+    window.loadPattern(planned);
+    check(patch->value() == plan.subsetRadiusPx && std::abs(movement->value() - 1.2) < 1e-9, "the goal of the file is not used");
+    check(sees().startsWith(QChar(0x2713)), "a pattern made for the goal does not reach it: " + sees().left(120).toStdString());
+    patch->setValue(3);
+    check(sees().startsWith(QChar(0x26A0)), "a patch of three pixels sees as much as one made for the goal");
+    patch->setValue(plan.subsetRadiusPx);
+    movement->setValue(0.3);
+    check(sees().startsWith(QChar(0x26A0)) && sees().contains("larger subset radius"), "a goal missed is not said");
+    if (!keep.isEmpty()) {
+        movement->setValue(1.0);
+        for (auto *t : window.findChildren<QTabWidget *>()) {
+            t->setCurrentIndex(t->count() - 1);
+        }
+        app.processEvents();
+        window.grab().save(keep + "/goal.png");
+    }
+    window.loadPattern(PATTERNFAB_EXAMPLE);
+    check(patch->value() == 16 && movement->value() == 0.0, "the goal of the last pattern is kept");
 
     // The pictures, each on its own tab. PATTERNFAB_PICTURES=folder keeps them, to be looked at.
     auto *tabs = [&] {

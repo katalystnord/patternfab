@@ -40,7 +40,13 @@ rather than at the worst, which is one subset over blank ground.
 ground and colors, the noise floor drawn as SurView draws a measured one, one status
 line that says the next step, and a file that no longer matches its settings said.
 
+**Measuring to a goal** (2027-01-01, for 0.5.0): from the smallest movement to see to speckles, gap and patch;
+a simple pattern drawn; the goal in the file, for SurView.
+
 ## Next
+
+- **Measuring to a goal, what is left**: a plan for STRAIN rather than movement; more than one camera; the camera's
+  own noise read from a pair of its photographs instead of assumed.
 
 - **A cut layer, for stickers whose islands move independently.** A speckle
   applied as a continuous film carries load, and on a soft substrate - elastomer,

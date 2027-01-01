@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+#include <utility>
 #include <vector>
 
 namespace patternfab {
@@ -30,8 +32,28 @@ struct PhysicalParameters {
     double targetSpeckleSizeMm = 0.0;
 };
 
+// How the camera sees black and white: how far apart the two come out, as a share
+// of its whole range, and how far an edge is blurred (the sigma of a Gaussian).
+struct ImagingConditions {
+    double contrast = 1.0;
+    double blurPx = 0.0;
+};
+
+// What a pattern was drawn to measure. Absent for a pattern from elsewhere.
+struct MeasurementGoal {
+    double smallestMovementMm = 0.0;
+    // The patch to measure with, and the floor promised with it.
+    int subsetRadiusPx = 0;
+    double promisedNoiseFloorPx = 0.0;
+    // What the promise assumes of the camera.
+    double noiseS = 0.0;
+    double noiseO = 0.0;
+    ImagingConditions conditions;
+};
+
 struct Pattern {
     PhysicalParameters params;
+    std::optional<MeasurementGoal> goal;
     std::vector<Primitive> primitives;
 };
 

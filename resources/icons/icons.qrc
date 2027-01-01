@@ -25,6 +25,10 @@
     <file alias="cut-24.png">png/cut-24.png</file>
     <file alias="cut-48.png">png/cut-48.png</file>
     <file alias="cut-96.png">png/cut-96.png</file>
+    <file alias="goal-16.png">png/goal-16.png</file>
+    <file alias="goal-24.png">png/goal-24.png</file>
+    <file alias="goal-48.png">png/goal-48.png</file>
+    <file alias="goal-96.png">png/goal-96.png</file>
     <file alias="print-16.png">png/print-16.png</file>
     <file alias="print-24.png">png/print-24.png</file>
     <file alias="print-48.png">png/print-48.png</file>

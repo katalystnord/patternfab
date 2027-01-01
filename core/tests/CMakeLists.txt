@@ -125,3 +125,9 @@ target_link_libraries(patternfab-core-tests-marker-sheet PRIVATE
     patternfab-core
 )
 add_test(NAME patternfab-core-tests-marker-sheet COMMAND patternfab-core-tests-marker-sheet)
+
+add_executable(patternfab-core-tests-measurement-goal test_measurement_goal.cpp)
+target_link_libraries(patternfab-core-tests-measurement-goal PRIVATE
+    patternfab-core
+)
+add_test(NAME patternfab-core-tests-measurement-goal COMMAND patternfab-core-tests-measurement-goal)

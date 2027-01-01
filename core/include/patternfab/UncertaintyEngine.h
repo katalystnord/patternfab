@@ -105,7 +105,8 @@ struct NoiseFloorMap {
 // same invalid pattern parameters computeUncertaintyMap() rejects.
 NoiseFloorMap computeNoiseFloorMap(const Pattern &pattern,
                                    const SensorNoiseProfile &noiseProfile,
-                                   int subsetRadiusPx);
+                                   int subsetRadiusPx,
+                                   const ImagingConditions &conditions = {});
 
 struct NoiseFloorSummary {
     double bestPx = 0.0;

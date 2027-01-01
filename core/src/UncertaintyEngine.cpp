@@ -32,7 +32,34 @@ struct RenderedFields {
     std::vector<double> intensity;
 };
 
-RenderedFields renderFields(const Pattern &pattern, const SensorNoiseProfile &noiseProfile) {
+// Blurred by a Gaussian, both ways, the edge going on as it ends.
+void blur(std::vector<double> &image, int width, int height, double sigma) {
+    const int reach = static_cast<int>(std::ceil(3.0 * sigma));
+    std::vector<double> weights;
+    double all = 0.0;
+    for (int k = -reach; k <= reach; ++k) {
+        weights.push_back(std::exp(-0.5 * k * k / (sigma * sigma)));
+        all += weights.back();
+    }
+    std::vector<double> once(image.size());
+    const auto pass = [&](const std::vector<double> &from, std::vector<double> &to, int dx, int dy) {
+        for (int y = 0; y < height; ++y) {
+            for (int x = 0; x < width; ++x) {
+                double sum = 0.0;
+                for (int k = -reach; k <= reach; ++k) {
+                    const int px = std::clamp(x + k * dx, 0, width - 1), py = std::clamp(y + k * dy, 0, height - 1);
+                    sum += weights[static_cast<std::size_t>(k + reach)] * from[static_cast<std::size_t>(py) * width + px];
+                }
+                to[static_cast<std::size_t>(y) * width + x] = sum / all;
+            }
+        }
+    };
+    pass(image, once, 1, 0);
+    pass(once, image, 0, 1);
+}
+
+RenderedFields renderFields(const Pattern &pattern, const SensorNoiseProfile &noiseProfile,
+                            const ImagingConditions &conditions = {}) {
     const double widthMm = pattern.params.specimenWidthMm;
     const double heightMm = pattern.params.specimenHeightMm;
     const double pxPerMm = pattern.params.imagingResolutionPxPerMm;
@@ -66,10 +93,21 @@ RenderedFields renderFields(const Pattern &pattern, const SensorNoiseProfile &no
     fields.noiseVariance.resize(count);
     fields.intensity.resize(count);
 
+    // Black and white as the camera sees them: the middle of its range, and so much to either side.
+    std::vector<double> seen(count);
+    for (int y = 0; y < heightPx; ++y) {
+        const auto *row = reinterpret_cast<const QRgb *>(image.constScanLine(y));
+        for (int x = 0; x < widthPx; ++x) {
+            seen[static_cast<std::size_t>(y) * widthPx + x] = 0.5 + conditions.contrast * (qGray(row[x]) / 255.0 - 0.5);
+        }
+    }
+    if (conditions.blurPx > 0.0) {
+        blur(seen, widthPx, heightPx, conditions.blurPx);
+    }
     const auto intensityAt = [&](int x, int y) -> double {
         x = std::clamp(x, 0, widthPx - 1);
         y = std::clamp(y, 0, heightPx - 1);
-        return qGray(image.pixel(x, y)) / 255.0;
+        return seen[static_cast<std::size_t>(y) * widthPx + x];
     };
 
     for (int y = 0; y < heightPx; ++y) {
@@ -122,12 +160,12 @@ double lowConfidenceFraction(const UncertaintyMap &map, double minConfidence) {
 
 NoiseFloorMap computeNoiseFloorMap(const Pattern &pattern,
                                    const SensorNoiseProfile &noiseProfile,
-                                   int subsetRadiusPx) {
+                                   int subsetRadiusPx, const ImagingConditions &conditions) {
     if (subsetRadiusPx <= 0) {
         throw std::runtime_error("computeNoiseFloorMap: subsetRadiusPx must be positive");
     }
 
-    const RenderedFields fields = renderFields(pattern, noiseProfile);
+    const RenderedFields fields = renderFields(pattern, noiseProfile, conditions);
     const int w = fields.widthPx;
     const int h = fields.heightPx;
 

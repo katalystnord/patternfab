@@ -6,10 +6,9 @@ or mold, SVG/DXF for a laser-cut stencil, PNG at correct DPI for
 direct-write or decal transfer - with manufacturing constraints (minimum
 feature size, bridging, bleed compensation, non-periodicity) baked in.
 
-It does not generate patterns or score their quality. That ground is covered
-elsewhere. The gap PatternFab fills is the bridge from an optimized digital
-pattern to a physical fabrication file, which nothing else in the landscape
-currently does.
+Bring a pattern from elsewhere, or say how small a movement you need to see and
+have a simple one drawn for it. The gap PatternFab fills is the bridge from a
+digital pattern to a physical fabrication file.
 
 Built on Qt (GUI, SVG export) and VTK (mesh/relief pipeline, STL export), as
 a headless `patternfab-core` library wrapped by a thin `patternfab-gui`
@@ -26,6 +25,13 @@ and write every export format.
 - **Input** - vector geometry read directly (JSON speckle primitives: shape,
   centre, radius, plus specimen scale, imaging resolution and target speckle
   size), or a raster PNG/TIFF via contour and blob detection.
+- **Planning** - say how small a movement you need to see, how large the
+  specimen is and how many pixels it fills. PatternFab answers with the speckle
+  size, the room between speckles and the patch to compare, or says why the
+  camera cannot do it and what would. It draws the pattern, round speckles at
+  random places, and SurView opens the same file and measures with the same patch
+  ([specification](docs/specs/measurement-goal-v1.md)). *Make > Plan a
+  Measurement*, or `patternfab-cli plan 100 25 2000 0.005 pattern.json`.
 - **Constraints** - minimum feature size, bleed compensation, stamp and
   stencil bridging, and a tiling check that refuses to inject periodicity
   into a pattern whose whole value is being non-periodic.

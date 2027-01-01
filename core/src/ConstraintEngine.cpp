@@ -4,7 +4,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <limits>
+#include <map>
 #include <stdexcept>
 
 namespace patternfab {
@@ -102,9 +104,34 @@ std::vector<BridgingViolation> checkStencilBridging(const Pattern &pattern,
     }
 
     const auto &primitives = pattern.primitives;
+    // Only those near enough: by cells as wide as the farthest two could stand apart and still be too close.
+    double widest = 0.0;
+    for (const Primitive &one : primitives) {
+        widest = std::max({widest, effectiveRadiusToward(one, 1.0, 0.0), effectiveRadiusToward(one, 0.0, 1.0)});
+    }
+    const double cell = std::max(2.0 * widest + constraints.minBridgeWidthMm, 1e-6);
+    std::map<std::pair<long long, long long>, std::vector<std::size_t>> cells;
+    const auto cellOf = [cell](double x, double y) {
+        return std::pair{static_cast<long long>(std::floor(x / cell)), static_cast<long long>(std::floor(y / cell))};
+    };
+    for (std::size_t i = 0; i < primitives.size(); ++i) {
+        const auto [x, y] = effectiveCenter(primitives[i]);
+        cells[cellOf(x, y)].push_back(i);
+    }
     for (std::size_t i = 0; i < primitives.size(); ++i) {
         const auto [cxi, cyi] = effectiveCenter(primitives[i]);
-        for (std::size_t j = i + 1; j < primitives.size(); ++j) {
+        const auto [column, row] = cellOf(cxi, cyi);
+        std::vector<std::size_t> near;
+        for (long long r = row - 1; r <= row + 1; ++r) {
+            for (long long c = column - 1; c <= column + 1; ++c) {
+                if (const auto found = cells.find({c, r}); found != cells.end()) {
+                    std::copy_if(found->second.begin(), found->second.end(), std::back_inserter(near),
+                                 [i](std::size_t j) { return j > i; });
+                }
+            }
+        }
+        std::sort(near.begin(), near.end());
+        for (const std::size_t j : near) {
             const auto [cxj, cyj] = effectiveCenter(primitives[j]);
             const double dx = cxj - cxi;
             const double dy = cyj - cyi;

@@ -2,6 +2,8 @@ add_executable(patternfab-gui
     src/main.cpp
     src/BoardWindow.cpp
     src/BoardWindow.h
+    src/PlanWindow.cpp
+    src/PlanWindow.h
     src/MarkerWindow.cpp
     src/MarkerWindow.h
     src/MainWindow.cpp
@@ -77,6 +79,22 @@ target_include_directories(patternfab-gui-tests-markers PRIVATE src)
 target_link_libraries(patternfab-gui-tests-markers PRIVATE patternfab-core Qt6::Widgets Qt6::Svg VTK::RenderingCore)
 add_test(NAME patternfab-gui-tests-markers COMMAND patternfab-gui-tests-markers)
 set_tests_properties(patternfab-gui-tests-markers PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+# The planning window, likewise.
+add_executable(patternfab-gui-tests-plan
+    tests/test_plan_window.cpp
+    src/PlanWindow.cpp
+    src/PlanWindow.h
+    src/PreviewWidget.cpp
+    src/PreviewWidget.h
+    src/NoteLabel.h
+    src/Look.cpp
+    src/Look.h
+)
+target_include_directories(patternfab-gui-tests-plan PRIVATE src)
+target_link_libraries(patternfab-gui-tests-plan PRIVATE patternfab-core Qt6::Widgets Qt6::Svg VTK::RenderingCore)
+add_test(NAME patternfab-gui-tests-plan COMMAND patternfab-gui-tests-plan)
+set_tests_properties(patternfab-gui-tests-plan PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 add_executable(patternfab-gui-tests-next-step tests/test_next_step.cpp src/NextStep.cpp src/NextStep.h)
 target_include_directories(patternfab-gui-tests-next-step PRIVATE src)

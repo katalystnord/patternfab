@@ -15,6 +15,7 @@
 
 #include <patternfab/CalibrationBoard.h>
 #include <patternfab/MarkerSheet.h>
+#include <patternfab/MeasurementGoal.h>
 #include <patternfab/ConstraintEngine.h>
 #include <patternfab/Core.h>
 #include <patternfab/DxfExport.h>
@@ -71,6 +72,31 @@ static int makeMarkers(int argc, char *argv[]) {
     return 1;
 }
 
+// A pattern for what somebody needs to see.
+static int makePlanned(int argc, char *argv[]) {
+    try {
+        patternfab::MeasurementRequest request;
+        request.specimenWidthMm = std::stod(argv[2]);
+        request.specimenHeightMm = std::stod(argv[3]);
+        request.pixelsAcross = std::stoi(argv[4]);
+        request.smallestMovementMm = std::stod(argv[5]);
+        request.minFeatureSizeMm = argc > 7 ? std::stod(argv[7]) : 0.0;
+        request.minGapMm = argc > 8 ? std::stod(argv[8]) : 0.0;
+        const patternfab::MeasurementPlan plan = patternfab::planMeasurement(request);
+        std::cout << patternfab::describePlan(plan);
+        const patternfab::Pattern pattern = patternfab::drawPlannedPattern(plan);
+        patternfab::savePatternToVectorFile(pattern, argv[6]);
+        std::cout << "\n" << pattern.primitives.size() << " speckles in " << argv[6]
+                  << ". Open it in PatternFab to make it, and in SurView to measure with it.\n";
+        return plan.reachable ? 0 : 3;
+    } catch (const std::invalid_argument &) {
+        std::cerr << "error: the sizes and the number of pixels must be numbers\n";
+    } catch (const std::exception &e) {
+        std::cerr << "error: " << e.what() << "\n";
+    }
+    return 1;
+}
+
 int main(int argc, char *argv[]) {
     if (argc == 2 && std::string(argv[1]) == "--version") {
         std::cout << "PatternFab " << patternfab::coreVersion() << "\n";
@@ -82,11 +108,17 @@ int main(int argc, char *argv[]) {
     if (argc >= 2 && std::string(argv[1]) == "markers" && (argc == 6 || argc == 7)) {
         return makeMarkers(argc, argv);
     }
+    if (argc >= 7 && argc <= 9 && std::string(argv[1]) == "plan") {
+        return makePlanned(argc, argv);
+    }
     if (argc != 3) {
         std::cerr << "usage: patternfab-cli <pattern.json> <output-dir>\n"
                   << "  Runs a PatternFab vector pattern through the full\n"
                   << "  ingest -> constrain -> export -> uncertainty pipeline,\n"
                   << "  writing SVG/DXF/PNG/STL into <output-dir>.\n\n"
+                  << "       patternfab-cli plan <width-mm> <height-mm> <pixels-across-the-width>\n"
+                  << "                      <smallest-movement-mm> <pattern.json> [smallest-speckle-mm] [smallest-gap-mm]\n"
+                  << "  Draws a pattern that lets a camera see movements that small. Ends with 3 if none can.\n\n"
                   << "       patternfab-cli board <columns> <rows> <spacing-mm> <output-dir> [dpi]\n"
                   << "  Makes a camera calibration board and the file that goes with it.\n\n"
                   << "       patternfab-cli markers <first-number> <how-many> <size-mm> <output-dir> [dpi]\n"

@@ -28,6 +28,9 @@ struct Rgb8 {
 // cannot be mistaken for a value on a ramp that is saturated end to end.
 inline constexpr Rgb8 kNoFloorColour{0x9a, 0x96, 0x92};
 
+// Where there is a floor and it is not good enough for the goal. Not on the ramp either.
+inline constexpr Rgb8 kBeyondGoalColour{0xc4, 0x3b, 0x3b};
+
 struct NoiseFloorScale {
     // False when the pattern established no floor anywhere. There is then
     // nothing to draw, and the caption carries the verdict instead.
@@ -42,6 +45,11 @@ struct NoiseFloorScale {
     // specimen, and the top label says so with a ">" rather than letting a
     // floor a hundred thousand times worse read as merely "the worst colour".
     bool highIsExceeded = false;
+
+    // The floor that is good enough, where somebody said how small a movement
+    // they need to see; 0 where nobody did. The ramp then ends there, and what
+    // lies beyond has a color of its own.
+    double goalPx = 0.0;
 };
 
 // ⚑ The scale runs to the TYPICAL figure, not the worst. Ranged to the worst,
@@ -49,7 +57,7 @@ struct NoiseFloorScale {
 // pattern -- takes the whole ramp and every real value collapses into the first
 // colour. Paid for once already in SurView, where one such point made an
 // excellent run report "at worst one part in 3".
-NoiseFloorScale scaleNoiseFloor(const NoiseFloorSummary &summary);
+NoiseFloorScale scaleNoiseFloor(const NoiseFloorSummary &summary, double goalPx = 0.0);
 
 // Position on the ramp in [0, 1], or not-a-number where no floor was
 // established. Clamped at both ends.

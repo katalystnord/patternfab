@@ -22,13 +22,18 @@ std::string significant(double value, int digits) {
 
 } // namespace
 
-NoiseFloorScale scaleNoiseFloor(const NoiseFloorSummary &summary) {
+NoiseFloorScale scaleNoiseFloor(const NoiseFloorSummary &summary, double goalPx) {
     NoiseFloorScale scale;
     if (summary.establishedCount <= 0 || !(summary.bestPx > 0.0)) {
         return scale;
     }
 
     scale.usable = true;
+    if (goalPx > 0.0) {
+        scale.goalPx = scale.highPx = goalPx;
+        scale.lowPx = std::min(summary.bestPx, goalPx);
+        return scale;
+    }
     scale.lowPx = summary.bestPx;
     // A pattern uniform enough that its best and typical figures coincide has
     // one value, not a range. Left equal rather than widened by an invented
@@ -72,7 +77,8 @@ NoiseFloorPicture drawNoiseFloor(const NoiseFloorMap &map, const NoiseFloorScale
         // ⚑ Absent, not zero. The alternative -- painting an unestablished
         // pixel at position 0 -- puts every hole in the pattern in the colour
         // of its finest ground, so the worst places would read as the best.
-        picture.pixels[i] = std::isnan(position) ? kNoFloorColour : noiseFloorColour(position);
+        const bool beyond = scale.goalPx > 0.0 && map.sigmaPx[i] > scale.goalPx;
+        picture.pixels[i] = std::isnan(position) ? kNoFloorColour : beyond ? kBeyondGoalColour : noiseFloorColour(position);
     }
     return picture;
 }
@@ -117,11 +123,15 @@ std::string noiseFloorScaleCaption(int subsetRadiusPx, const NoiseFloorScale &sc
 
     text << "Displacement noise floor at a " << subsetRadiusPx
          << " px subset radius, in pixels; lower is better, unlike the "
-            "confidence figure. Grey is where no whole subset fits or where "
+            "confidence figure. Gray is where no whole subset fits or where "
             "there is no gradient to correlate, which is an absence rather "
             "than a good reading. Every figure counts gradient across a whole "
             "subset, so a speckle's influence spreads to the width of one and "
             "the picture is blockier than the pattern that made it.";
+    if (scale.goalPx > 0.0) {
+        text << " The scale ends at what your goal needs, " << significant(scale.goalPx, 2)
+             << " px. Red is where the pattern is too coarse for it.";
+    }
     if (scale.highIsExceeded) {
         text << " The scale stops at the figure 95% of established points beat; "
                 "worse points are painted at its top.";

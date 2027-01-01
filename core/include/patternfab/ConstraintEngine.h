@@ -76,8 +76,8 @@ Pattern applyBleedCompensation(const Pattern &pattern, const ManufacturingConstr
 // checkable form of "stencil bridging" for this primitive set: simple
 // filled circles/ellipses/polygons don't create floating islands on their
 // own, but two adjacent cut holes can leave a material web thin enough to
-// tear). O(n^2) in primitive count -- fine for typical speckle counts, a
-// known limitation for very large patterns.
+// tear). Only near neighbors are compared, so a pattern of a hundred thousand
+// speckles is checked at once.
 //
 // Circle-circle gaps are exact. Ellipse gaps use the axis-aligned polar
 // radius toward the other primitive (exact for a single ellipse, an

@@ -5,7 +5,7 @@
 QString nextStep(const WorkStands &s) {
     const auto say = [](const char *text) { return QCoreApplication::translate("NextStep", text); };
     if (!s.patternOpen) {
-        return say("Next: open a pattern, or make a calibration board or code markers.");
+        return say("Next: open a pattern, or plan a measurement and have one drawn.");
     }
     // A file that no longer matches the settings comes first: it may be at the printer already.
     if (!s.exported.isEmpty() && s.changedSinceExport) {

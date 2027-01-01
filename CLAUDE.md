@@ -10,10 +10,25 @@ stencil), or PNG at correct DPI (direct-write or decal transfer) - with real
 manufacturing constraints baked in (minimum feature size, stamp bridging,
 bleed compensation, non-periodicity preserved across any tiling).
 
-It does not generate patterns or compute quality metrics - that ground is
-already covered elsewhere. The gap PatternFab fills is purely the bridge from
-an optimized digital pattern to a physical fabrication file, which nothing
-else in the landscape currently does.
+The gap PatternFab fills is the bridge from a digital pattern to a physical
+fabrication file, which nothing else in the landscape currently does. Optimized
+patterns come from elsewhere. Since 0.5.0 it also draws a simple one, round
+speckles at random places, so that nobody needs a second program to begin (David,
+2026-12-31).
+
+## Measuring to a goal (2027-01-01)
+
+`core/MeasurementGoal.*`, `gui/src/PlanWindow.*`, `docs/specs/measurement-goal-v1.md`: the smallest movement to
+see becomes a speckle size, a gap and a patch; the file carries the goal, and SurView reads it.
+
+- **Seen is three times the noise, at 95 of 100 points.** Planned 1.25 times better than that: movement between two
+  pixels is read less well than the noise floor says.
+- ⚑ **Held against SurView's engine on simulated photographs**: 0.0069 px promised, 0.0050 to 0.0074 found; 0.0032
+  promised, 0.0024 to 0.0033 found.
+- ⚑ **Never less than a hundredth of a pixel**, whatever the arithmetic says: beyond it the lens and the room decide.
+- ⚑ The same plan draws the same pattern on every system: random numbers from the generator's bits, never from the
+  library's distributions, which differ between compilers.
+- The noise map ends at what the goal needs, and what is too coarse has a color that is not on the scale.
 
 ## Foundation
 

@@ -15,12 +15,14 @@ class BoardWindow;
 class MarkerWindow;
 class NoiseFloorWidget;
 class NoteLabel;
+class PlanWindow;
 class PreviewWidget;
 class ReliefPreviewWidget;
 class QAction;
 class QDoubleSpinBox;
 class QLabel;
 class QPlainTextEdit;
+class QSpinBox;
 class QStackedWidget;
 class QTabWidget;
 
@@ -88,6 +90,7 @@ private:
 
     BoardWindow *board_ = nullptr;
     MarkerWindow *markers_ = nullptr;
+    PlanWindow *plan_ = nullptr;
     QTabWidget *previewTabs_ = nullptr;
     PreviewWidget *preview_ = nullptr;
     ReliefPreviewWidget *relief3d_ = nullptr;
@@ -106,6 +109,8 @@ private:
 
     QPlainTextEdit *reportView_ = nullptr;
     QPlainTextEdit *measurementView_ = nullptr;
+    QSpinBox *patchSpin_ = nullptr;
+    QDoubleSpinBox *movementSpin_ = nullptr;
 
     QDoubleSpinBox *dpiSpin_ = nullptr;
     QDoubleSpinBox *baseThicknessSpin_ = nullptr;
@@ -120,6 +125,7 @@ private:
     QAction *openAction_ = nullptr;
     QAction *boardAction_ = nullptr;
     QAction *markersAction_ = nullptr;
+    QAction *planAction_ = nullptr;
     QAction *svgAction_ = nullptr;
     QAction *dxfAction_ = nullptr;
     QAction *pngAction_ = nullptr;

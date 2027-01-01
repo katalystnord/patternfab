@@ -50,6 +50,8 @@
 #include <iostream>
 #include <string>
 
+#include <patternfab/MeasurementGoal.h>
+
 namespace {
 
 int failures = 0;
@@ -351,7 +353,38 @@ void a_pattern_of_one_single_value_is_all_at_the_good_end() {
 }
 } // namespace
 
+namespace {
+
+bool same(const patternfab::Rgb8 &a, const patternfab::Rgb8 &b) { return a.r == b.r && a.g == b.g && a.b == b.b; }
+
+// With a goal, the ramp ends at what it needs, and what is worse has a color that is not on it.
+void good_enough_and_not_are_told_apart() {
+    patternfab::NoiseFloorMap map;
+    map.widthPx = 5;
+    map.heightPx = 1;
+    map.subsetRadiusPx = 12;
+    map.sigmaPx = {0.002, 0.0079, 0.0081, 40.0, std::numeric_limits<double>::quiet_NaN()};
+    const auto scale = patternfab::scaleNoiseFloor(patternfab::summariseNoiseFloor(map), 0.008);
+    check(scale.lowPx == 0.002 && scale.highPx == 0.008 && !scale.highIsExceeded, "the scale does not end at the goal");
+    const auto picture = patternfab::drawNoiseFloor(map, scale);
+    check(!same(picture.pixels[1], patternfab::kBeyondGoalColour), "good enough is drawn as too coarse");
+    check(same(picture.pixels[2], patternfab::kBeyondGoalColour) && same(picture.pixels[3], patternfab::kBeyondGoalColour),
+          "too coarse is drawn as good enough");
+    check(same(picture.pixels[4], patternfab::kNoFloorColour), "nothing is drawn as too coarse");
+    check(std::abs(patternfab::shareWithin(map, 0.008) - 0.5) < 1e-12, "the share is not of the points with a floor");
+    check(patternfab::noiseFloorScaleCaption(12, scale).find("0.008 px") != std::string::npos, "the goal is not named");
+
+    // Nowhere good enough is still a picture, all of it in that color.
+    const auto none = patternfab::scaleNoiseFloor(patternfab::summariseNoiseFloor(map), 0.001);
+    const auto red = patternfab::drawNoiseFloor(map, none);
+    check(none.usable && same(red.pixels[0], patternfab::kBeyondGoalColour) && same(red.pixels[3], patternfab::kBeyondGoalColour),
+          "a pattern that is nowhere good enough has other colors");
+}
+
+} // namespace
+
 int main() {
+    good_enough_and_not_are_told_apart();
     a_point_with_no_floor_is_absent_from_the_picture_not_the_best_place_on_it();
     the_ramp_is_logarithmic_because_the_floor_spans_decades();
     the_scale_ends_at_the_typical_figure_and_says_the_worst_is_beyond_it();
