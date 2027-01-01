@@ -3,7 +3,8 @@
 
 packaging/patternfab.svg is the mark (Linux installs the SVG itself). From
 it come resources/windows/patternfab.ico (the program, the installer and
-its shortcuts) and resources/macos/PatternFab.icns (PatternFab.app); from
+its shortcuts), resources/macos/PatternFab.icns (PatternFab.app) and
+packaging/patternfab-256.png (the running window); from
 resources/macos/dmg-background.svg comes the disk image's background, one
 TIFF with a 1x and a 2x page, as ParaView's. The results are committed,
 as FreeCAD and ParaView commit theirs, so a build needs none of the tools
@@ -14,6 +15,7 @@ mark changes.
 """
 
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -25,6 +27,7 @@ MARK = ROOT / "packaging" / "patternfab.svg"
 ICO = ROOT / "resources" / "windows" / "patternfab.ico"
 ICNS = ROOT / "resources" / "macos" / "PatternFab.icns"
 BACKGROUND_SVG = ROOT / "resources" / "macos" / "dmg-background.svg"
+WINDOW = ROOT / "packaging" / "patternfab-256.png"
 BACKGROUND = ROOT / "resources" / "macos" / "dmg-background.tiff"
 
 # Windows' sizes for an application icon; 256 is the largest it shows.
@@ -52,8 +55,19 @@ def pages(path: pathlib.Path) -> list[str]:
 
 
 def main() -> int:
+    # The logo in the disk image's window is the same drawing.
+    logo = "".join(re.findall(r"<path[^>]*/>", MARK.read_text()))
+    text, found = re.subn(r"<!-- logo -->.*<!-- end -->", lambda _: f"<!-- logo -->{logo}<!-- end -->",
+                          BACKGROUND_SVG.read_text())
+    if found != 1:
+        print(f"{BACKGROUND_SVG.relative_to(ROOT)}: no place for the logo", file=sys.stderr)
+        return 1
+    BACKGROUND_SVG.write_text(text)
+
     with tempfile.TemporaryDirectory(dir=ROOT / "resources") as scratch:
         folder = pathlib.Path(scratch)
+
+        WINDOW.write_bytes(render(MARK, folder, 256).read_bytes())
 
         # ImageMagick writes the small sizes as bitmaps and 256 as PNG,
         # the layout Windows' own icons have.
@@ -72,7 +86,7 @@ def main() -> int:
                         "(", str(two), "-set", "units", "PixelsPerInch", "-set", "density", "144", ")",
                         "-alpha", "off", "-compress", "lzw", str(BACKGROUND)], check=True)
 
-    for path in (ICO, ICNS, BACKGROUND):
+    for path in (WINDOW, ICO, ICNS, BACKGROUND):
         print(f"wrote {path.relative_to(ROOT)} ({path.stat().st_size} bytes)")
     wanted = {ICO: [f"{s}x{s}" for s in ICO_SIZES], BACKGROUND: ["500x365 72", "1000x730 144"]}
     found = {ICO: [p.split()[0] for p in pages(ICO)], BACKGROUND: pages(BACKGROUND)}
